@@ -51,6 +51,8 @@ header p{margin:0;color:var(--soft);font-size:clamp(17px,2.4vw,20px)}
 #g-hint strong{display:block;margin-bottom:6px;font:400 26px/1.1 Caprasimo,Georgia,serif}
 #g-warn{position:absolute;left:50%;top:calc(92px + clamp(56px,14vw,96px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:8px 16px;border-radius:16px;background:#04191ae0;box-shadow:inset 0 0 0 2px #c9a8ff;font-size:16px;text-align:center;pointer-events:none}
 #g-warn.low{top:auto;bottom:24px}
+#g-pick{position:absolute;right:12px;bottom:14px;display:flex;gap:8px}#g-pick[hidden]{display:none}#g-pick button{min-height:58px;width:52px;padding:4px!important;display:flex;align-items:flex-end;justify-content:center}#g-pick button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #f2b632}#g-pick img{height:50px;width:auto}
+@media(max-width:600px){#g-pick{bottom:80px;gap:6px}#g-pick button{width:46px}}
 #g-bag{position:absolute;left:12px;bottom:14px;display:flex;gap:10px}#g-bag button{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 12px 0 6px!important;font-size:17px!important}#g-bag button[hidden]{display:none}#g-bag img{width:40px;height:40px;object-fit:contain}#g-bag button:disabled{opacity:.45}
 #g-skip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;margin:0;padding:6px 16px;border-radius:16px;background:#04191ae0;font-size:15px;white-space:nowrap;pointer-events:none}
 #g-over h2{margin:0;font:400 40px/1.05 Caprasimo,Georgia,serif}
@@ -159,6 +161,7 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <button id="g-b-caracol" class="alt" type="button" hidden aria-label="Usar caracol: todo va más despacio (tecla Z). Uno por partida"><img src="img/caracol.webp" alt=""><span>×1</span></button>
     <button id="g-b-trebol" class="alt" type="button" hidden aria-label="Usar trébol de oro: sprint invencible (tecla X). Uno por partida"><img src="img/trebol.webp" alt=""><span>×1</span></button>
   </div>
+  <div id="g-pick" role="group" aria-label="Elige tu gnomo" hidden></div>
   <div id="g-hint"><strong>Salta de seta en seta</strong>Toca para saltar. En el aire tienes un segundo impulso.</div>
   <div id="g-over" hidden>
     <h2 id="g-title"></h2>
@@ -191,19 +194,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261204n"></script>
-<script defer src="deriva/shaders.js?v=20261204n"></script>
-<script defer src="deriva/renderer.js?v=20261204n"></script>
-<script defer src="deriva/director.js?v=20261204n"></script>
-<script defer src="deriva/audio.js?v=20261204n"></script>
-<script defer src="deriva/symbols-lib.js?v=20261204n"></script>
-<script defer src="deriva/symbols.js?v=20261204n"></script>
-<script defer src="visuales.js?v=20261204n"></script>
-<script defer src="degenera.js?v=20261204n"></script>
-<script defer src="cosas.js?v=20261204n"></script>
-<script defer src="cabana.js?v=20261204n"></script>
-<script defer src="ranking.js?v=20261204n"></script>
-<script defer src="juego.js?v=20261204n"></script>
+<script defer src="deriva/util.js?v=20261204o"></script>
+<script defer src="deriva/shaders.js?v=20261204o"></script>
+<script defer src="deriva/renderer.js?v=20261204o"></script>
+<script defer src="deriva/director.js?v=20261204o"></script>
+<script defer src="deriva/audio.js?v=20261204o"></script>
+<script defer src="deriva/symbols-lib.js?v=20261204o"></script>
+<script defer src="deriva/symbols.js?v=20261204o"></script>
+<script defer src="visuales.js?v=20261204o"></script>
+<script defer src="degenera.js?v=20261204o"></script>
+<script defer src="cosas.js?v=20261204o"></script>
+<script defer src="cabana.js?v=20261204o"></script>
+<script defer src="ranking.js?v=20261204o"></script>
+<script defer src="juego.js?v=20261204o"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */

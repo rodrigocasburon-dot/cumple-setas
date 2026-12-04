@@ -316,6 +316,7 @@
       b.querySelector('span').textContent = '×' + bolsa[k];
       b.disabled = usado;
     });
+    pickUI();
   }
   function usar(k) {
     if (!(bolsa[k] > 0) || !(state === 'ready' || state === 'play') || L.dead) return;
@@ -594,9 +595,41 @@
     var im = new Image(); im.decoding = 'async'; im.src = 'img/' + d[1] + '.webp';
     SPR[d[0]] = { im: im, ax: d[2], ay: d[3], k: d[4] || SK };
   });
+  // Gnomos con cara: mismas poses que el original, a la misma escala (img/gnomo-<id>-<pose>.webp).
+  // Se elige antes de jugar y se recuerda en el navegador. Solo cambia el dibujo, no el tamaño de choque.
+  var SKINS = ['a', 'b', 'c', 'd'], POSES = { pie: 'pie', salto: 'salto', cae: 'cae', mareado: 'mareado', and1: 'anda-1', and2: 'anda-2', and3: 'anda-1', and4: 'anda-2', jets: 'jet-sube', jetc: 'jet-cae' };
+  var skin = '';
+  try { skin = localStorage.getItem('setas.gnomo') || ''; } catch (e) { /* opcional */ }
+  if (SKINS.indexOf(skin) < 0) skin = '';
+  SKINS.forEach(function (id) {
+    Object.keys(POSES).forEach(function (k) {
+      var o = SPR[k], im = new Image(); im.decoding = 'async'; im.src = 'img/gnomo-' + id + '-' + POSES[k] + '.webp';
+      SPR[id + ':' + k] = { im: im, ax: o.ax, ay: o.ay, k: o.k };
+    });
+  });
+  function pickUI() {
+    var box = $('g-pick');
+    box.hidden = !(state === 'ready' || state === 'over');
+    if (box.childNodes.length) { [].forEach.call(box.childNodes, function (b) { b.setAttribute('aria-pressed', b.dataset.id === skin ? 'true' : 'false'); }); return; }
+    [''].concat(SKINS).forEach(function (id, i) {
+      var b = document.createElement('button'), im = document.createElement('img');
+      b.type = 'button'; b.className = 'alt'; b.dataset.id = id;
+      b.setAttribute('aria-label', i ? 'Gnomo ' + i : 'Gnomo clásico');
+      im.src = 'img/gnomo-' + (id ? id + '-' : '') + 'pie.webp'; im.alt = '';
+      b.appendChild(im);
+      b.addEventListener('click', function () {
+        skin = id;
+        try { localStorage.setItem('setas.gnomo', id); } catch (e) { /* opcional */ }
+        pickUI(); canvas.focus({ preventScroll: true });
+      });
+      box.appendChild(b);
+    });
+    pickUI();
+  }
   // Pinta un sprite con su ancla en (x, y); si aún no ha cargado, devuelve false
   function sprite(name, x, y, rot, sx, sy) {
-    var s = SPR[name], im = s && s.im;
+    var s = (skin && SPR[skin + ':' + name]) || SPR[name], im = s && s.im;
+    if (skin && s !== SPR[name] && (!im.complete || !im.naturalWidth)) { s = SPR[name]; im = s && s.im; }
     if (!im || !im.complete || !im.naturalWidth) return false;
     var w = im.naturalWidth * s.k, h = im.naturalHeight * s.k;
     ctx.save();
