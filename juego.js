@@ -1085,6 +1085,7 @@
     ctx = canvas.getContext('2d');
     $('game').hidden = false;
     document.querySelector('main').inert = true;
+    document.body.classList.add('jugando');
     document.querySelector('main').style.visibility = 'hidden';
     pal = { sky: css('--sky'), low: css('--low'), far: css('--far'), near: css('--near') };
     bake();
@@ -1109,6 +1110,7 @@
     document.removeEventListener('visibilitychange', pause);
     $('game').hidden = true;
     document.querySelector('main').inert = false;
+    document.body.classList.remove('jugando');
     document.querySelector('main').style.visibility = '';
     if (opener && opener.focus) opener.focus({ preventScroll: true });
   };

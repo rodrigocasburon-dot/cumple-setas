@@ -15,6 +15,8 @@
 :root{color-scheme:dark;--sky:#072324;--low:#12504a;--ink:#fff4df;--soft:#b9dccb;--red:#ee4433;--mint:#9ff0c8;--far:#0f423e;--luz:1;--near:#0b3532}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+/* Mientras se juega, la cuenta atrás queda oculta detrás: sus animaciones se pausan para no gastar estilo y maquetación en cada fotograma */
+body.jugando main,body.jugando main *,body.jugando #bg{animation-play-state:paused!important}
 body{margin:0;background:#05191a;color:var(--ink);font:17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
 main{min-height:100%;background:linear-gradient(var(--sky) 42%,var(--low));display:flex;flex-direction:column}
 header{padding:clamp(24px,4.5vh,52px) 16px 0;text-align:center}
@@ -194,19 +196,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261204s"></script>
-<script defer src="deriva/shaders.js?v=20261204s"></script>
-<script defer src="deriva/renderer.js?v=20261204s"></script>
-<script defer src="deriva/director.js?v=20261204s"></script>
-<script defer src="deriva/audio.js?v=20261204s"></script>
-<script defer src="deriva/symbols-lib.js?v=20261204s"></script>
-<script defer src="deriva/symbols.js?v=20261204s"></script>
-<script defer src="visuales.js?v=20261204s"></script>
-<script defer src="degenera.js?v=20261204s"></script>
-<script defer src="cosas.js?v=20261204s"></script>
-<script defer src="cabana.js?v=20261204s"></script>
-<script defer src="ranking.js?v=20261204s"></script>
-<script defer src="juego.js?v=20261204s"></script>
+<script defer src="deriva/util.js?v=20261204t"></script>
+<script defer src="deriva/shaders.js?v=20261204t"></script>
+<script defer src="deriva/renderer.js?v=20261204t"></script>
+<script defer src="deriva/director.js?v=20261204t"></script>
+<script defer src="deriva/audio.js?v=20261204t"></script>
+<script defer src="deriva/symbols-lib.js?v=20261204t"></script>
+<script defer src="deriva/symbols.js?v=20261204t"></script>
+<script defer src="visuales.js?v=20261204t"></script>
+<script defer src="degenera.js?v=20261204t"></script>
+<script defer src="cosas.js?v=20261204t"></script>
+<script defer src="cabana.js?v=20261204t"></script>
+<script defer src="ranking.js?v=20261204t"></script>
+<script defer src="juego.js?v=20261204t"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */
@@ -407,6 +409,10 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
   };
   const tick = () => {
     const left = Math.max(0, Math.ceil((END - Date.now()) / 1000));
+    if (!$('game').hidden && left > 10) {   // jugando: solo el reloj del juego; lo demás, al volver
+      $('g-left').textContent = `Faltan ${Math.floor(left / 86400)} d ${[Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60].map(v => String(v).padStart(2, '0')).join(':')}`;
+      return;
+    }
     put('d', Math.floor(left / 86400), 'día', 'días');
     put('h', Math.floor(left / 3600) % 24, 'hora', 'horas');
     put('m', Math.floor(left / 60) % 60, 'minuto', 'minutos');
