@@ -38,16 +38,18 @@ header p{margin:0;color:var(--soft);font-size:clamp(17px,2.4vw,20px)}
 #game{position:fixed;inset:0;touch-action:manipulation;z-index:4;background:var(--sky);overflow:hidden;user-select:none;-webkit-user-select:none}
 #g-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
 #g-fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#g-left,#g-score{text-shadow:0 0 6px #04141c,0 1px 3px #04141c}
+#g-left,#g-score,#g-meta{text-shadow:0 0 6px #04141c,0 1px 3px #04141c}
 #g-left{position:absolute;left:16px;top:20px;margin:0;font-size:15px;font-variant-numeric:tabular-nums}
 #g-score{position:absolute;left:0;right:0;top:56px;margin:0;text-align:center;font:400 clamp(56px,14vw,96px)/1 Caprasimo,Georgia,serif;pointer-events:none}
+#g-meta{position:absolute;left:0;right:0;top:calc(62px + clamp(56px,14vw,96px));margin:0;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding:0 12px;font-size:14px;font-variant-numeric:tabular-nums;opacity:.9;pointer-events:none}
+#g-meta .hecho{text-decoration:line-through;color:#9ff0c8}
 #game button{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#c8281c;color:#fff;font:600 17px Figtree,system-ui,sans-serif;cursor:pointer}
 #game button.alt{background:#04191acc;box-shadow:inset 0 0 0 1px #fff4df88}
 #g-close{position:absolute;right:12px;top:10px}
 #g-hint,#g-over{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:min(380px,100% - 40px);padding:20px;border-radius:18px;background:#04191ae0;text-align:center}
 #g-hint{cursor:pointer;top:32%;touch-action:none}
 #g-hint strong{display:block;margin-bottom:6px;font:400 26px/1.1 Caprasimo,Georgia,serif}
-#g-warn{position:absolute;left:50%;top:calc(66px + clamp(56px,14vw,96px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:8px 16px;border-radius:16px;background:#04191ae0;box-shadow:inset 0 0 0 2px #c9a8ff;font-size:16px;text-align:center;pointer-events:none}
+#g-warn{position:absolute;left:50%;top:calc(92px + clamp(56px,14vw,96px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:8px 16px;border-radius:16px;background:#04191ae0;box-shadow:inset 0 0 0 2px #c9a8ff;font-size:16px;text-align:center;pointer-events:none}
 #g-warn.low{top:auto;bottom:24px}
 #g-bag{position:absolute;left:12px;bottom:14px;display:flex;gap:10px}#g-bag button{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 12px 0 6px!important;font-size:17px!important}#g-bag button[hidden]{display:none}#g-bag img{width:40px;height:40px;object-fit:contain}#g-bag button:disabled{opacity:.45}
 #g-skip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;margin:0;padding:6px 16px;border-radius:16px;background:#04191ae0;font-size:15px;white-space:nowrap;pointer-events:none}
@@ -149,6 +151,7 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
   <canvas id="g-canvas" tabindex="0" aria-label="Zona de juego: toca, o pulsa espacio, para saltar"></canvas>
   <p id="g-left"></p>
   <p id="g-score" aria-live="off">0</p>
+  <p id="g-meta" aria-live="off"></p>
   <p id="g-warn" role="status" hidden></p>
   <button id="g-close" class="alt" type="button">Salir</button>
   <p id="g-skip" hidden>Toca para omitir</p>
@@ -188,19 +191,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261204m"></script>
-<script defer src="deriva/shaders.js?v=20261204m"></script>
-<script defer src="deriva/renderer.js?v=20261204m"></script>
-<script defer src="deriva/director.js?v=20261204m"></script>
-<script defer src="deriva/audio.js?v=20261204m"></script>
-<script defer src="deriva/symbols-lib.js?v=20261204m"></script>
-<script defer src="deriva/symbols.js?v=20261204m"></script>
-<script defer src="visuales.js?v=20261204m"></script>
-<script defer src="degenera.js?v=20261204m"></script>
-<script defer src="cosas.js?v=20261204m"></script>
-<script defer src="cabana.js?v=20261204m"></script>
-<script defer src="ranking.js?v=20261204m"></script>
-<script defer src="juego.js?v=20261204m"></script>
+<script defer src="deriva/util.js?v=20261204n"></script>
+<script defer src="deriva/shaders.js?v=20261204n"></script>
+<script defer src="deriva/renderer.js?v=20261204n"></script>
+<script defer src="deriva/director.js?v=20261204n"></script>
+<script defer src="deriva/audio.js?v=20261204n"></script>
+<script defer src="deriva/symbols-lib.js?v=20261204n"></script>
+<script defer src="deriva/symbols.js?v=20261204n"></script>
+<script defer src="visuales.js?v=20261204n"></script>
+<script defer src="degenera.js?v=20261204n"></script>
+<script defer src="cosas.js?v=20261204n"></script>
+<script defer src="cabana.js?v=20261204n"></script>
+<script defer src="ranking.js?v=20261204n"></script>
+<script defer src="juego.js?v=20261204n"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */

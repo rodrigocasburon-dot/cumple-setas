@@ -116,7 +116,7 @@
     fase();
     $('rk-msg').textContent = 'Cargando el ranking…';
     leerMensaje().then(pintarMensaje);
-    leer().then(function (l) { ultimo = l; pintar(l, aviso || (falloEnvio ? 'Sin conexión: tu marca se apuntará en la próxima partida.' : '')); falloEnvio = false; }, function () {
+    leer().then(function (l) { ultimo = l; if (window.metaJuego) window.metaJuego(); pintar(l, aviso || (falloEnvio ? 'Sin conexión: tu marca se apuntará en la próxima partida.' : '')); falloEnvio = false; }, function () {
       var m = falloEnvio ? 'Sin conexión: tu marca se apuntará en la próxima partida.' : 'Sin conexión: no se ha podido actualizar el ranking.';
       falloEnvio = false;
       if (ultimo) pintar(ultimo, m); else $('rk-msg').textContent = m;
@@ -139,7 +139,19 @@
       function () { falloEnvio = true; cargar(); });
   }
 
-  window.Ranking = { fin: fin, activo: on, periodo: periodo };
+  // Lo que hay que batir: la mejor marca del periodo y la tuya (null si aún no hay datos)
+  function objetivos() {
+    if (!ultimo) return null;
+    var yo = null;
+    if (quien) { yo = 0; ultimo.forEach(function (f) { if (f.nombre === quien && f.puntos > yo) yo = f.puntos; }); }
+    var l = ultimo[0] || null;
+    return { lider: l ? { nombre: l.nombre, puntos: l.puntos, tu: l.nombre === quien } : null, yo: yo };
+  }
+  function precargar(cb) {
+    if (!on) return;
+    leer().then(function (l) { ultimo = l; if (cb) cb(); }, function () { /* sin red: se queda lo último */ });
+  }
+  window.Ranking = { fin: fin, activo: on, periodo: periodo, objetivos: objetivos, precargar: precargar };
   if (!on) return;
   $('rk-who').addEventListener('submit', function (ev) {
     ev.preventDefault();

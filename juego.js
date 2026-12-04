@@ -456,6 +456,17 @@
     ctx.setTransform(d * K, 0, 0, d * K, 0, 0);
     fxSize();
   }
+  // Bajo el marcador: tu récord y el récord a batir (el primero del ranking del periodo). Se tachan al superarlos.
+  function meta() {
+    var el = $('g-meta'), o = window.Ranking && window.Ranking.objetivos ? window.Ranking.objetivos() : null;
+    el.textContent = '';
+    if (state === 'intro') return;
+    var tuyo = o && o.yo != null ? o.yo : record(), s = L ? L.score : 0;
+    function pieza(txt, hecho) { var sp = document.createElement('span'); sp.textContent = txt; if (hecho) sp.className = 'hecho'; el.appendChild(sp); }
+    pieza('Tu récord: ' + tuyo, tuyo > 0 && s > tuyo);
+    if (o && o.lider && o.lider.puntos > 0) pieza('A batir: ' + o.lider.puntos + ' · ' + (o.lider.tu ? 'tú' : o.lider.nombre), s > o.lider.puntos);
+  }
+  window.metaJuego = function () { if (open) meta(); };
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 
   function reset() {
@@ -466,7 +477,7 @@
     $('g-hint').hidden = false;
     $('g-over').hidden = true;
     $('g-skip').hidden = true;
-    bagUI();
+    bagUI(); meta();
   }
   /* Animación de entrada: alguien se come una seta y se transforma en el enanito. Un toque la omite. */
   var INTRO = 5.4;
@@ -474,12 +485,12 @@
     if (CALM) return;
     state = 'intro'; T = 0; bitten = 0; puffed = false;
     $('g-hint').hidden = true; $('g-skip').hidden = false; $('g-score').textContent = '';
-    bagUI();
+    bagUI(); meta();
   }
   function endIntro() {
     state = 'ready'; parts = [];
     $('g-skip').hidden = true; $('g-hint').hidden = false; $('g-score').textContent = '0';
-    bagUI();
+    bagUI(); meta();
   }
   function tap() {
     if (state === 'intro') { endIntro(); return; }
@@ -962,7 +973,7 @@
         kick = 1;
         if (fxLive()) { if (L.score % 4 === 0) fx.D.skip(); if (L.score % 6 === 0) fxColor(); if (L.score >= 4 && L.score % 2 === 0) symAdd(); }
         if (trip > 0.35) ['#f2b632', '#4aa3d8', '#f08a5d'].forEach(function (c) { puff(3, c); });
-        puff(8, '#9ff0c8'); $('g-score').textContent = L.score; }
+        puff(8, '#9ff0c8'); $('g-score').textContent = L.score; meta(); }
       if (e === 'flipv' || e === 'fliph') { slow = 0.55; warn(null); }
       if (e === 'flap') { spin = -0.35; puff(5, '#fff4df'); }
       if (e === 'seg') {
@@ -1021,6 +1032,7 @@
     size();
     reset();
     startIntro();
+    if (window.Ranking && window.Ranking.precargar) window.Ranking.precargar(window.metaJuego);
     addEventListener('resize', size);
     addEventListener('keydown', key);
     document.addEventListener('visibilitychange', pause);
