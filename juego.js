@@ -403,7 +403,8 @@
   var SPR = {}, SK = 0.28;
   [['pie', 'gnomo-pie', 0.5, 1], ['salto', 'gnomo-salto', 0.5, 1], ['cae', 'gnomo-cae', 0.5, 0.62], ['mareado', 'gnomo-mareado', 0.5, 0.97],
    ['alas', 'polilla-alas', 0.55, 0.62], ['plegada', 'polilla-plegada', 0.55, 0.55],
-   ['esc1', 'escarabajo-1', 0.5, 0.97, 0.5], ['esc2', 'escarabajo-2', 0.5, 0.97, 0.5]].forEach(function (d) {
+   ['esc1', 'escarabajo-1', 0.5, 0.97, 0.5], ['esc2', 'escarabajo-2', 0.5, 0.97, 0.5],
+   ['per1', 'persona-1', 0.375, 1, 0.62], ['per2', 'persona-2', 0.43, 1, 0.62], ['per3', 'persona-3', 0.35, 1, 0.62]].forEach(function (d) {
     var im = new Image(); im.decoding = 'async'; im.src = 'img/' + d[1] + '.webp';
     SPR[d[0]] = { im: im, ax: d[2], ay: d[3], k: d[4] || SK };
   });
@@ -716,7 +717,8 @@
       ctx.translate(x, y + 2);
       ctx.rotate(Math.sin(T * 5) * 0.07 * high);
       ctx.scale(size * Math.cos(turn * Math.PI * 5), size * (1 + 0.012 * Math.sin(T * 4)));
-      person(lift, bitten, bite, high);
+      // Mira la seta, la muerde (mientras mastica) y, al final, se marea
+      if (!sprite(T > 2.95 ? 'per3' : bite > 0.3 ? 'per2' : 'per1', 0, 0, 0, 1, 1)) person(lift, bitten, bite, high);
       ctx.restore();
     } else {
       var u = (T - 3.95) / 0.75, pop = u >= 1 ? 1 : 1 + Math.sin(u * Math.PI * 2.5) * 0.3 * (1 - u);
