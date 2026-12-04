@@ -801,7 +801,7 @@
   });
   $('g-close').addEventListener('click', function () { window.closeGame(); });
   $('g-copy').addEventListener('click', function () {
-    var b = this, n = L.score, txt = 'He saltado ' + (n === 1 ? '1 seta' : n + ' setas') + '. ¿Me superas? https://claude.ai/artifact/N6oTbsbWdRyHecEQQXcfuM';
+    var b = this, n = L.score, txt = 'He saltado ' + (n === 1 ? '1 seta' : n + ' setas') + '. ¿Me superas? https://rodrigocasburon-dot.github.io/cumple-setas/';
     var fail = function () { b.textContent = 'No se pudo copiar'; };
     try { navigator.clipboard.writeText(txt).then(function () { b.textContent = 'Copiado'; }, fail); } catch (e) { fail(); }
   });

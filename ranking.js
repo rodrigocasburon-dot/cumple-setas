@@ -5,8 +5,8 @@
   'use strict';
   // Datos públicos del proyecto (Supabase > Project Settings > API): la URL y la clave
   // «publishable» o «anon». Nunca la «secret» ni la «service_role».
-  var URL = '';
-  var KEY = '';
+  var URL = 'https://ourrzpiwzglrfokwghyx.supabase.co';
+  var KEY = 'sb_publishable_VtQK8oCFJHE9ny2K_Wjyhw_b3DXlKS4';
   var NOMBRES = ['Dani', 'Kerry', 'Mikel', 'Rodrigo'];
   var QUIEN = 'setas.quien', ENVIADO = 'setas.enviado.v4', PEND = 'setas.pendiente.v4';
 
