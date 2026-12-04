@@ -10,37 +10,18 @@
   var f1 = function (v) { return Math.round(v * 10) / 10; };
 
   /* ---------- piezas ---------- */
-  function rabbit() {      // de perfil, mirando a la derecha; pies en (0,0)
-    return '<ellipse cx="-14" cy="-14" rx="7" ry="5" fill="#fff4df"/>' +
-      '<ellipse cx="0" cy="-22" rx="15" ry="16" fill="#fff4df"/>' +
-      '<path d="M-2,-36Q12,-34 14,-20Q12,-8 2,-8Q6,-22 -2,-36Z" fill="#c8281c"/>' +
-      '<ellipse cx="7" cy="-61" rx="3.5" ry="13" fill="#fff4df" transform="rotate(-12 7 -61)"/>' +
-      '<ellipse cx="14" cy="-59" rx="3.5" ry="12" fill="#fff4df" transform="rotate(10 14 -59)"/>' +
-      '<ellipse cx="14" cy="-58" rx="1.6" ry="8" fill="#f3b5b5" transform="rotate(10 14 -58)"/>' +
-      '<circle cx="11" cy="-44" r="10" fill="#fff4df"/><circle cx="15" cy="-46" r="1.8" fill="#2a1a16"/><circle cx="21" cy="-42" r="1.6" fill="#e08f70"/>' +
-      '<ellipse cx="-6" cy="-3" rx="9" ry="3.5" fill="#fff4df"/><ellipse cx="10" cy="-3" rx="8" ry="3.5" fill="#fff4df"/>' +
-      '<path d="M18,-27L23,-31" stroke="#f2b632" stroke-width="1.5"/><circle cx="25" cy="-33" r="5.5" fill="#f2b632"/><circle cx="25" cy="-33" r="4" fill="#fff4df"/>' +
-      '<path d="M25,-33V-36M25,-33H27.5" stroke="#2a1a16" stroke-width="1"/>';
+  function rabbit() {      // de perfil, corre hacia la derecha; pies en (0,0)
+    return '<image href="img/conejo.webp" x="-29" y="-75" width="58.5" height="75" transform="scale(-1,1)"/>';
   }
-  function monkey() {      // sentado, pies en (0,0), con una seta en la mano
-    return '<path d="M12,-6Q30,-6 26,-26Q24,-36 32,-38" fill="none" stroke="#6b4226" stroke-width="4" stroke-linecap="round"/>' +
-      '<ellipse cx="0" cy="-16" rx="14" ry="16" fill="#7a4a2a"/><ellipse cx="0" cy="-12" rx="8" ry="10" fill="#d9a877"/>' +
-      '<circle cx="-12" cy="-44" r="6" fill="#7a4a2a"/><circle cx="12" cy="-44" r="6" fill="#7a4a2a"/><circle cx="-12" cy="-44" r="3" fill="#d9a877"/><circle cx="12" cy="-44" r="3" fill="#d9a877"/>' +
-      '<circle cx="0" cy="-42" r="13" fill="#7a4a2a"/><ellipse cx="0" cy="-38" rx="9" ry="8" fill="#d9a877"/>' +
-      '<circle cx="-4" cy="-42" r="2.6" fill="#fff"/><circle cx="4" cy="-42" r="2.6" fill="#fff"/><circle cx="-4" cy="-42" r="1.3" fill="#2a1a16"/><circle cx="4" cy="-42" r="1.3" fill="#2a1a16"/>' +
-      '<path d="M-4,-34Q0,-31 4,-34" fill="none" stroke="#5a3825" stroke-width="1.3"/>' +
-      '<path d="M-10,-20Q-22,-24 -20,-34" fill="none" stroke="#7a4a2a" stroke-width="5" stroke-linecap="round"/>' +
-      '<path d="M-22,-34L-21,-40L-18,-40L-18,-34Z" fill="#fff4df"/><path d="M-27,-39Q-20,-50 -12,-39Z" fill="#ee4433"/><circle cx="-20" cy="-43" r="1.3" fill="#fff4df"/>';
+
+  function monkey() {      // sentado; pies en (0,0)
+    return '<image href="img/mono.webp" x="-23.6" y="-55" width="47.3" height="55"/>';
   }
-  function caterpillar() { // sobre el sombrero, con narguile; pies en (0,0)
-    var s = '<path d="M30,0L36,0L38,-12Q33,-22 28,-12Z" fill="#4aa3d8" opacity=".85"/><path d="M33,-20V-30" stroke="#b58cff" stroke-width="2"/><circle cx="33" cy="-31" r="2.5" fill="#f08a5d"/>' +
-      '<path d="M33,-8Q22,-4 16,-30" fill="none" stroke="#2c7a6b" stroke-width="1.6"/>';
-    [[-26, -4, 6], [-18, -6, 7], [-9, -8, 8], [0, -12, 8.5], [6, -21, 8.5]].forEach(function (b) { s += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" fill="#3f8fc9"/><circle cx="' + (b[0] - 2) + '" cy="' + (b[1] - 2) + '" r="' + (b[2] * 0.35) + '" fill="#8fd0f5"/>'; });
-    s += '<circle cx="10" cy="-34" r="9" fill="#3f8fc9"/><circle cx="13" cy="-36" r="1.6" fill="#2a1a16"/><circle cx="7" cy="-36" r="1.6" fill="#2a1a16"/><path d="M9,-30Q12,-28 15,-31" stroke="#2a1a16" stroke-width="1.2" fill="none"/>' +
-      '<path d="M6,-42Q2,-50 -2,-49M13,-42Q16,-50 20,-49" stroke="#3f8fc9" stroke-width="1.6" fill="none"/>';
-    for (var i = 0; i < 3; i++) s += '<circle class="cs-smoke" style="animation-delay:' + (-i * 2) + 's" cx="18" cy="-46" r="4" fill="none" stroke="#e7d9f5" stroke-width="1.6"/>';
-    return s;
+
+  function caterpillar() { // con su narguile; apoyada en (0,0)
+    return '<image href="img/oruga.webp" x="-40" y="-60" width="75.5" height="60"/>';
   }
+
   function reindeer() {    // silueta en vuelo, mirando a la derecha
     return '<path d="M-30,0Q-20,-12 0,-10L22,-12Q28,-24 34,-22L36,-16Q30,-10 24,-4L22,4L14,2L10,-2L-8,0L-16,8L-22,6L-20,0Q-28,6 -34,12L-38,8Q-34,2 -30,0Z" fill="#4a2c1a"/>' +
       '<path d="M30,-22Q28,-34 22,-38M28,-30L34,-36M30,-22Q36,-32 42,-34M36,-28L40,-24" stroke="#4a2c1a" stroke-width="2" fill="none" stroke-linecap="round"/>' +
@@ -56,14 +37,10 @@
     return '<path d="M0,-16L14,-8L14,8L0,16L-14,8L-14,-8Z" fill="' + c + '" opacity=".85"/><path d="M0,-16L0,16M-14,-8L14,8M14,-8L-14,8" stroke="#fff4df" stroke-width="1" opacity=".6"/>' +
       '<circle cx="-4" cy="-2" r="2.4" fill="#fff"/><circle cx="4" cy="-2" r="2.4" fill="#fff"/><circle cx="-4" cy="-2" r="1.1" fill="#2a1a16"/><circle cx="4" cy="-2" r="1.1" fill="#2a1a16"/>';
   }
-  function moonFace(r) {   // al estilo de «Viaje a la Luna» (Méliès, 1902)
-    return '<circle r="' + r + '" fill="#f3ecd2"/><circle cx="' + (-r * .45) + '" cy="' + (r * .4) + '" r="' + (r * .12) + '" fill="#ddd3b4"/><circle cx="' + (r * .5) + '" cy="' + (-r * .55) + '" r="' + (r * .09) + '" fill="#ddd3b4"/>' +
-      '<path d="M' + (-r * .5) + ',' + (-r * .15) + 'q' + (r * .18) + ',' + (-r * .14) + ' ' + (r * .36) + ',0" stroke="#5a4a3a" stroke-width="' + (r * .05) + '" fill="none"/>' +
-      '<circle cx="' + (r * .3) + '" cy="' + (-r * .15) + '" r="' + (r * .1) + '" fill="#5a4a3a"/>' +
-      '<path d="M' + (r * .26) + ',' + (-r * .2) + 'l' + (r * .55) + ',' + (-r * .38) + 'l' + (r * .1) + ',' + (r * .16) + 'Z" fill="#b9c2c9"/>' +
-      '<path d="M' + (-r * .35) + ',' + (r * .35) + 'Q0,' + (r * .2) + ' ' + (r * .35) + ',' + (r * .38) + '" stroke="#5a4a3a" stroke-width="' + (r * .06) + '" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="' + (-r * .05) + '" cy="' + (r * .1) + '" r="' + (r * .07) + '" fill="#e2c9a0"/>';
+  function moonFace(r) {   // luna con cara, centrada en (0,0)
+    return '<image href="img/luna.webp" x="' + (-r * 1.03) + '" y="' + (-r * 1.04) + '" width="' + (r * 2.06) + '" height="' + (r * 2.08) + '"/>';
   }
+
   function grin(w) {
     var s = '<path d="M' + (-w / 2) + ',0Q0,' + (w * .45) + ' ' + (w / 2) + ',0Q0,' + (w * .22) + ' ' + (-w / 2) + ',0Z" fill="#fff4df"/>';
     for (var i = 1; i < 8; i++) { var x = -w / 2 + w * i / 8; s += '<path d="M' + x + ',' + (w * .05 * Math.sin(i / 8 * Math.PI) + w * .02) + 'V' + (w * .16 * Math.sin(i / 8 * Math.PI) + w * .05) + '" stroke="#b58cff" stroke-width="1.4"/>'; }
@@ -109,7 +86,7 @@
     ['El conejo blanco llega tarde', '«¡Ay, ay, que llego tarde!», en «Alicia en el país de las maravillas» (Lewis Carroll, 1865).', 'suelo', function (e) {
       return '<g class="cs-run" style="--to:' + f1(e.W + 80) + 'px"><g transform="translate(0,' + f1(e.ground + 8) + ')"><g class="bob">' + rabbit() + '</g></g></g>';
     }],
-    ['La Luna tiene cara', 'Homenaje a «Viaje a la Luna» (Georges Méliès, 1902), con su cohete en el ojo.', 'cielo', function (e) {
+    ['La Luna tiene cara', 'Homenaje a la Luna con cara de «Viaje a la Luna» (Georges Méliès, 1902).', 'cielo', function (e) {
       var r = Math.min(58, e.W * 0.13);
       return '<g transform="translate(' + f1(e.W - r * 0.7) + ',' + f1(r * 1.3) + ')"><g class="cs-sway" opacity=".9">' + moonFace(r) + '</g></g>';
     }],
