@@ -43,9 +43,9 @@
       // Desde la décima, cada 11 setas o más, un tramo transformado
       if (n >= 10 && n - this.lastSeg >= 11 && r() < 0.5) { var q = r(); last = this.segment(last, n, q < 0.34 ? 'vuelo' : q < 0.67 ? 'grav' : 'tele'); continue; }
       var top = Math.max(105, Math.min(310, last.y0 - 95 + 165 * r()));
-      // Desde la octava, de vez en cuando una seta giratoria, idéntica a las demás (sin aviso): al pisarla,
-      // el mundo se pone del revés (1) o en espejo (2). Nunca dos a menos de 6 setas.
-      var flip = n >= 8 && n - this.lastFlip >= 6 && r() < 0.35 ? (r() < 0.5 ? 1 : 2) : 0;
+      // Desde la octava, de vez en cuando una seta giratoria, sin aviso: cada efecto tiene su especie.
+      // Boleto: del revés (1); punta: espejo (2); morada: uno de los dos al azar (3). Nunca dos a menos de 6 setas.
+      var fq = r(), flip = n >= 8 && n - this.lastFlip >= 6 && r() < 0.35 ? (fq < 0.36 ? 1 : fq < 0.72 ? 2 : 3) : 0;
       if (flip) this.lastFlip = n;
       // A partir de la sexta, cada vez más setas suben y bajan
       var moves = !flip && n > 5 && r() < Math.min(0.6, 0.2 + n * 0.015), amp = moves ? 14 + 16 * r() : 0;
@@ -210,8 +210,9 @@
           this.on = c; this.y = s; this.vy = 0; this.flaps = 1; c.sq = 1;
           if (!c.hit) {
             c.hit = true; this.score++; this.events.push('land');
-            if (c.flip === 1) { this.fv ^= 1; this.events.push('flipv'); }
-            if (c.flip === 2) { this.fh ^= 1; this.events.push('fliph'); }
+            var efecto = c.flip === 3 ? (this.rng() < 0.5 ? 1 : 2) : c.flip;
+            if (efecto === 1) { this.fv ^= 1; this.events.push('flipv'); }
+            if (efecto === 2) { this.fh ^= 1; this.events.push('fliph'); }
             if (c.seg) { this.mode = c.seg; this.segEnd = c.segEnd; this.gdir = -1; this.grip = false; this.buf = 0; this.tt = 0; this.events.push('seg'); }
           }
           if (this.buf > 0) { this.buf = 0; this.tap(); }
@@ -482,10 +483,12 @@
   var SETA = {};
   // Cada tramo tiene su especie: apagasol → polilla, embudo → escarabajo, bejín → teletransporte
   var ESPECIE = { vuelo: 'seta-apagasol', grav: 'seta-embudo', tele: 'seta-bejin' };
-  ['seta-roja', 'seta-gris', 'seta-pie', 'seta-apagasol', 'seta-embudo', 'seta-bejin'].forEach(function (n) { var im = new Image(); im.decoding = 'async'; im.src = 'img/' + n + '.webp'; SETA[n] = im; });
+  // Setas giratorias: boleto → del revés, punta → espejo, morada → cualquiera de los dos
+  var GIRO = ['', 'seta-boleto', 'seta-punta', 'seta-morada'];
+  ['seta-roja', 'seta-gris', 'seta-pie', 'seta-apagasol', 'seta-embudo', 'seta-bejin', 'seta-boleto', 'seta-punta', 'seta-morada'].forEach(function (n) { var im = new Image(); im.decoding = 'async'; im.src = 'img/' + n + '.webp'; SETA[n] = im; });
   function listo(im) { return im.complete && im.naturalWidth > 0; }
   function mushroomSprite(x, base, c, lit) {
-    var cap = SETA[c.seg ? ESPECIE[c.seg] : lit ? 'seta-roja' : 'seta-gris'], st = SETA['seta-pie'];
+    var cap = SETA[c.seg ? ESPECIE[c.seg] : c.flip ? GIRO[c.flip] : lit ? 'seta-roja' : 'seta-gris'], st = SETA['seta-pie'];
     if (!listo(cap) || !listo(st)) return false;
     var w = c.w, top = base - c.y, capH = capHeight(w), sq = c.sq > 0 ? Math.sin(c.sq * Math.PI) * 5 : 0;
     var sw = Math.max(16, w * 0.3), f = sw / st.naturalWidth, y0 = top + capH * 0.8, y1 = base + 8, hT = 55 * f, hB = 63 * f;
@@ -501,6 +504,8 @@
     if (c.seg === 'tele') {   // el bejín es una bola: conserva su forma; la nube de esporas sobresale por encima
       var bw = w * 0.9, bh = bw * cap.naturalHeight / cap.naturalWidth;
       ctx.drawImage(cap, -bw / 2, top - bh * 0.36, bw, bh);
+    } else if (c.flip === 2) {   // la de punta sobresale un poco por encima para que se reconozca la forma
+      ctx.drawImage(cap, -w / 2 - 2, top - capH * 0.34, w + 4, capH * 1.46);
     } else ctx.drawImage(cap, -w / 2 - 2, top, w + 4, capH * 1.12);
     ctx.restore();
     return true;
