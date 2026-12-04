@@ -31,10 +31,6 @@
   function elf(deg) {      // «elfo máquina» (img/elfo.webp); cada uno con otro tono
     return '<image href="img/elfo.webp" x="-22" y="-20" width="44" height="39.7"' + (deg ? ' style="filter:hue-rotate(' + deg + 'deg)"' : '') + '/>';
   }
-  function moonFace(r) {   // luna con cara, centrada en (0,0)
-    return '<image href="img/luna.webp" x="' + (-r * 1.03) + '" y="' + (-r * 1.04) + '" width="' + (r * 2.06) + '" height="' + (r * 2.08) + '"/>';
-  }
-
   function grin(w) {       // sonrisa con humo morado (img/sonrisa.webp), w = ancho de la boca
     var W = w * 1.3, H = W * 245 / 300;
     return '<image href="img/sonrisa.webp" x="' + f1(-W / 2) + '" y="' + f1(w * 0.12 - H / 2) + '" width="' + f1(W) + '" height="' + f1(H) + '"/>';
@@ -72,8 +68,7 @@
       return '<g class="cs-run" style="--to:' + f1(e.W + 80) + 'px"><g transform="translate(0,' + f1(e.ground + 8) + ')"><g class="bob">' + rabbit() + '</g></g></g>';
     }],
     ['La Luna tiene cara', 'Homenaje a la Luna con cara de «Viaje a la Luna» (Georges Méliès, 1902).', 'cielo', function (e) {
-      var r = Math.min(58, e.W * 0.13);
-      return '<g transform="translate(' + f1(e.W - r * 0.7) + ',' + f1(r * 1.3) + ')"><g class="cs-sway" opacity=".9">' + moonFace(r) + '</g></g>';
+      return '';   // la dibuja el cielo de la escena (index.html), en el sitio de la luna
     }],
     ['Llegan más gnomos', 'Los duendes del bosque son un clásico de las visiones y del folclore de las setas.', 'suelo', function (e) {
       var s = '', H = [['#ee4433', '#3c6e47'], ['#b58cff', '#b5483f'], ['#9ff0c8', '#2f6fb5']];
@@ -127,7 +122,7 @@
       return s;
     }],
     ['Sale una segunda luna', 'Ver el cielo «duplicado» es un efecto que cuentan algunas personas.', 'cielo', function (e) {
-      return '<image href="img/luna-rosa.webp" x="' + f1(e.W * 0.16 - 23) + '" y="' + f1(e.H * 0.13 - 23) + '" width="46" height="46.3" opacity=".9"/>';
+      return '';   // también la dibuja la escena, al lado de la luna
     }],
     ['Un reloj se derrite', 'Guiño a los relojes blandos de Dalí: el tiempo se estira y se encoge en los relatos.', 'suelo', function (e) {
       var c = e.caps[2] || e.caps[0];
@@ -183,7 +178,7 @@
     '.cs-dance{animation:cs-dance 2.4s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes cs-dance{from{transform:rotate(-12deg) translateY(0)}to{transform:rotate(12deg) translateY(-5px)}}' +
     '.cs-twinkle{animation:cs-twinkle 6s ease-in-out infinite}@keyframes cs-twinkle{50%{opacity:.35}}' +
     '.cs-rise{animation:cs-rise 40s linear infinite}@keyframes cs-rise{from{transform:translateY(var(--h))}to{transform:translateY(-80px)}}' +
-    'body.cx-9 .fig{--far:#4b2a7a;--near:#6a2a6e}' +
+    'body.cx-9 .fig{--far:#4b2a7a;--near:#6a2a6e;--tono:170deg}' +
     'body.cx-19 #scene .m{transform:scale(1.18)}' +
     '@media(prefers-reduced-motion:reduce){[class^=cs-],[class*=" cs-"]{animation:none!important}.cs-run,.cs-fly{transform:translateX(40%)}.cs-rise{transform:translateY(40vh)}}';
   document.head.appendChild(css);
@@ -233,7 +228,8 @@
       for (var i = 0; i < n; i++) if (COSAS[i][2] === 'suelo') s += COSAS[i][3](e, rng(11 + i * 13));
       return s;
     },
-    lista: COSAS
+    lista: COSAS,
+    activa: function (t) { for (var i = 0; i < n; i++) if (COSAS[i][0] === t) return true; return false; }
   };
   addEventListener('resize', sky);
 })();

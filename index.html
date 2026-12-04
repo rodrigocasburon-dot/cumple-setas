@@ -12,7 +12,7 @@
    COLOUR cielo según la hora (noche petróleo, alba, día, ocaso), rojo, crema, menta
    TYPE Caprasimo + Figtree
    LAYOUT título y cifras sobre cielo liso; setas a sangre en la mitad inferior */
-:root{color-scheme:dark;--sky:#072324;--low:#12504a;--ink:#fff4df;--soft:#b9dccb;--red:#ee4433;--mint:#9ff0c8;--far:#0f423e;--near:#0b3532}
+:root{color-scheme:dark;--sky:#072324;--low:#12504a;--ink:#fff4df;--soft:#b9dccb;--red:#ee4433;--mint:#9ff0c8;--far:#0f423e;--luz:1;--near:#0b3532}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#05191a;color:var(--ink);font:17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -107,6 +107,7 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
 .dg-melt #timer b i:nth-child(2){animation-delay:-3s}
 .dg-melt #timer div:nth-child(2n) b i{animation-duration:7.5s}
 @keyframes melt{50%{transform:skewX(calc(var(--melt,0) * -8deg)) scaleY(calc(1 + var(--melt,0) * .1)) translateY(calc(var(--melt,0) * 4px))}}
+.bosque{filter:brightness(var(--luz)) hue-rotate(var(--tono,0deg))}
 .fig{position:relative;flex:1;min-height:230px;margin-top:clamp(12px,3vh,32px)}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fig text{font:600 15px Figtree,system-ui,sans-serif;text-anchor:middle}
@@ -175,19 +176,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261204b"></script>
-<script defer src="deriva/shaders.js?v=20261204b"></script>
-<script defer src="deriva/renderer.js?v=20261204b"></script>
-<script defer src="deriva/director.js?v=20261204b"></script>
-<script defer src="deriva/audio.js?v=20261204b"></script>
-<script defer src="deriva/symbols-lib.js?v=20261204b"></script>
-<script defer src="deriva/symbols.js?v=20261204b"></script>
-<script defer src="visuales.js?v=20261204b"></script>
-<script defer src="degenera.js?v=20261204b"></script>
-<script defer src="cosas.js?v=20261204b"></script>
-<script defer src="cabana.js?v=20261204b"></script>
-<script defer src="ranking.js?v=20261204b"></script>
-<script defer src="juego.js?v=20261204b"></script>
+<script defer src="deriva/util.js?v=20261204c"></script>
+<script defer src="deriva/shaders.js?v=20261204c"></script>
+<script defer src="deriva/renderer.js?v=20261204c"></script>
+<script defer src="deriva/director.js?v=20261204c"></script>
+<script defer src="deriva/audio.js?v=20261204c"></script>
+<script defer src="deriva/symbols-lib.js?v=20261204c"></script>
+<script defer src="deriva/symbols.js?v=20261204c"></script>
+<script defer src="visuales.js?v=20261204c"></script>
+<script defer src="degenera.js?v=20261204c"></script>
+<script defer src="cosas.js?v=20261204c"></script>
+<script defer src="cabana.js?v=20261204c"></script>
+<script defer src="ranking.js?v=20261204c"></script>
+<script defer src="juego.js?v=20261204c"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */
@@ -273,6 +274,9 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
       const p = hex(a[i + 1]), q = hex(b[i + 1]);
       document.documentElement.style.setProperty(v, `rgb(${p.map((x, k) => Math.round(x + (q[k] - x) * u)).join(' ')})`);
     });
+    // El bosque dibujado se oscurece con la noche: brillo según lo claro que está --near frente al mediodía
+    const lum = c => hex(c).reduce((s, x, k) => s + x * [.3, .59, .11][k], 0), n0 = lum(a[4]) + (lum(b[4]) - lum(a[4])) * u;
+    document.documentElement.style.setProperty('--luz', Math.max(.42, Math.min(1, .3 + .7 * n0 / lum('#2a7a72'))).toFixed(2));
   };
   // Sol de 8 a 18 y luna de 19 a 7: cruzan la escena de izquierda a derecha.
   const orb = (W, H) => {
@@ -280,8 +284,12 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     if (!sun && !moon) return '';
     const u = sun ? (h - 8) / 10 : ((h + 5) % 24) / 12, rad = Math.min(38, W * .075);
     const x = W * (.1 + .8 * u), y = Math.max(rad * 1.5 + 4, H * (.42 - .34 * Math.sin(Math.PI * u)));
-    return sun ? `<circle cx="${x}" cy="${y}" r="${rad * 1.5}" fill="#ffe3a0" opacity=".22"/><circle cx="${x}" cy="${y}" r="${rad}" fill="#ffd97a"/>`
-      : `<mask id="mo"><circle cx="${x}" cy="${y}" r="${rad}" fill="#fff"/><circle cx="${x + rad * .5}" cy="${y - rad * .22}" r="${rad * .86}" fill="#000"/></mask><circle cx="${x}" cy="${y}" r="${rad}" fill="#f3ecd2" mask="url(#mo)"/>`;
+    const C = window.Cosas, cara = C && C.activa('La Luna tiene cara'), doble = C && C.activa('Sale una segunda luna');
+    const img = (f, cx, cy, w, h, op) => `<image href="img/${f}.webp" x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"${op ? ` opacity="${op}"` : ''}/>`;
+    // La luna (con cara de Méliès desde su novedad) y, desde la suya, su doble rosa al lado
+    if (!sun) return img(cara ? 'luna' : 'luna-llena', x, y, rad * 2.06, rad * 2.08) + (doble ? img('luna-rosa', x + rad * 1.9, y + rad * .55, rad * 1.2, rad * 1.21) : '');
+    // De día solo el sol: un único astro en el cielo
+    return `<circle cx="${x}" cy="${y}" r="${rad * 1.7}" fill="#ffe3a0" opacity=".18"/>` + img('sol', x, y, rad * 3.5, rad * 3.51);
   };
 
   /* Enanito en unidades propias: pies en (0,0), punta del gorro en y = -100. Lo usan la escena y el juego. */
@@ -323,12 +331,11 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     let seed = 11;
     const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const ground = H - 64, lit = litCount();
-    const firs = (base, hh, col, step) => {
+    // Bosque dibujado a mano: dos franjas que se repiten a lo ancho (1600×216 y 1600×223)
+    const firs = (base, hh, f, ratio, off) => {
+      const w = hh * ratio;
       let o = '';
-      for (let x = -20; x < W + 40; x += step * (.6 + rnd() * .7)) {
-        const t = hh * (.6 + rnd() * .5), r = t * .26;
-        o += `<path d="M${x},${base - t} Q${x + r * .35},${base - t * .45} ${x + r},${base - t * .2} V${base + 8} H${x - r} V${base - t * .2} Q${x - r * .35},${base - t * .45} ${x},${base - t}Z" fill="${col}"/>`;
-      }
+      for (let x = -off * w; x < W; x += w) o += `<image href="img/${f}.webp" x="${x.toFixed(1)}" y="${(base + 8 - hh).toFixed(1)}" width="${(w + .5).toFixed(1)}" height="${hh.toFixed(1)}" preserveAspectRatio="none"/>`;
       return o;
     };
     const span = Math.min(W - 24, 1000), x0 = (W - span) / 2;
@@ -358,7 +365,7 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     for (let i = 0; i < 16; i++)
       spores += `<circle class="spore" style="animation-delay:${(-rnd() * 7).toFixed(2)}s" cx="${x0 + rnd() * span}" cy="${ground - 20 - rnd() * H * .3}" r="${1.4 + rnd() * 1.8}"/>`;
     svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#9ff0c8" stop-opacity=".5"/><stop offset="1" stop-color="#9ff0c8" stop-opacity="0"/></radialGradient></defs>` +
-      orb(W, H) + firs(ground, Math.min(H * .6, 260), 'var(--far)', 46) + firs(ground, Math.min(H * .38, 170), 'var(--near)', 34) +
+      orb(W, H) + `<g class="bosque">${firs(ground - 6, Math.min(H * .75, 320), 'bosque-lejos', 1600 / 216, .3) + firs(ground + 4, Math.min(H * .48, 210), 'bosque-cerca', 1600 / 223, .65)}</g>` +
       (window.Cabana ? window.Cabana.scene({ W, H, ground, caps: info }) : '') +
       folk + `<rect y="${ground}" width="${W}" height="${H - ground}" fill="#05191a"/>` +
       caps + `<g class="walk" style="--to:${W + 60}px;animation-delay:-9s"><g transform="translate(0,${ground + 10}) scale(${gs * 1.1})">${window.GNOMO_ANDA}</g></g><g fill="#05191a">${grass}</g><g fill="#9ff0c8">${spores}</g>` +
