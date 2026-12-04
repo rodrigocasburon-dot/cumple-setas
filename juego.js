@@ -472,7 +472,7 @@
 
   function reset() {
     L = new Logic(Math.random);
-    ov = oh = slow = lentoT = 0; usado = false; usadoTipo = null; bolsaTorneo(); warn(null);
+    ov = oh = slow = lentoT = 0; prevS = null; usado = false; usadoTipo = null; bolsaTorneo(); warn(null);
     state = 'ready'; parts = []; trail = []; syms = []; kick = 0; spin = 0; acc = 0; last = performance.now();
     $('g-score').textContent = '0';
     $('g-hint').hidden = false;
@@ -1005,7 +1005,7 @@
       if (slow > 0) { slow -= dt; dt *= 0.45; }
       if (lentoT > 0) { lentoT -= dt; dt *= 0.5; }
       acc += dt;
-      while (acc >= 1 / 120) { L.step(1 / 120); acc -= 1 / 120; }
+      while (acc >= 1 / 120) { prevS = { px: L.px, y: L.y, t: L.t }; L.step(1 / 120); acc -= 1 / 120; }
     }
     L.events.splice(0).forEach(function (e) {
       if (e === 'land') {
@@ -1042,7 +1042,29 @@
     parts = parts.filter(function (p) { p.t -= dt; p.vy -= 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t > 0; });
     if (toastT > 0 && state === 'play' && !L.dead) { toastT -= dt; warn({ id: -2, text: toastTxt }); }
     else if (warnFor !== -1) warn(null);
+    var undo = interp();
+    drawnPx = L.px;
     render();
+    if (undo) undo();
+  }
+  // La física va en pasos fijos de 1/120 s (igual en todos los aparatos). Para que no dé tirones cuando un
+  // fotograma no cae justo en un paso (cámara lenta, caracol, pantallas de 90/120 Hz), se dibuja la posición
+  // intermedia entre los dos últimos pasos. Solo afecta al dibujo: la partida es idéntica.
+  var prevS = null, drawnPx = 0;
+  function capsAt(t) {
+    for (var j = 0; j < L.caps.length; j++) { var m = L.caps[j]; if (m.amp) m.y = m.y0 + m.amp * Math.sin(t * m.w0 + m.ph); }
+    for (j = 0; j < L.obs.length; j++) { var h = L.obs[j]; if (h.amp) h.y = h.y0 + h.amp * Math.sin(t * 1.7 + h.ph); }
+  }
+  function interp() {
+    if (state !== 'play' || !prevS || L.dead) return null;
+    var a = acc * 120;
+    if (!(a > 0 && a < 1)) return null;
+    var px = L.px, y = L.y, t = L.t;
+    L.px = prevS.px + (px - prevS.px) * a;
+    if (Math.abs(y - prevS.y) < 40) L.y = prevS.y + (y - prevS.y) * a;   // un salto de teletransporte no se interpola
+    L.t = prevS.t + (t - prevS.t) * a;
+    capsAt(L.t);
+    return function () { L.px = px; L.y = y; L.t = t; capsAt(t); };
   }
 
   function key(e) {
@@ -1104,7 +1126,7 @@
   });
   $('play').addEventListener('click', function () { window.openGame(); });
   $('play').disabled = false;
-  window.__juego = { state: function () { return { open: open, state: state, L: L, fx: fx, trip: trip, ov: ov, oh: oh, slow: slow }; },
+  window.__juego = { state: function () { return { open: open, state: state, L: L, fx: fx, trip: trip, ov: ov, oh: oh, slow: slow, drawnPx: drawnPx }; },
     settle: function (s) { for (var i = 0; i < s * 60; i++) fxDraw(1 / 60); render(); }, tap: tap,
     at: function (t) { if (state === 'intro') { while (T < t && state === 'intro') { T += 0.02; var b = T < 1.5 ? 0 : Math.min(3, 1 + Math.floor((T - 1.5) / 0.5)); if (b > bitten) bitten = b; } render(); } return T; },
     bolsa: function (c, t) { bolsa.caracol = c; bolsa.trebol = t; bagUI(); }, usar: usar,
