@@ -26,7 +26,7 @@
     this.mode = 'salto'; this.lastSeg = 0; this.segEnd = 0; this.gdir = -1; this.grip = false;
     this.obs = []; this.segs = []; this.extra = 0;   // extra: puntos de obstáculos ya generados (aceleran el juego)
     this.tt = 0; this.tAt = -9;                        // reloj del cursor del teletransporte y último salto
-    this.items = []; this.lastItem = 0; this.sprintT = 0; this.grace = 0;
+    this.items = []; this.lastItem = 0; this.sprintT = 0; this.grace = 0; this.salida = false; this.causa = null;
     this.caps = [{ x: 60, w: 260, y: 200, y0: 200, amp: 0, w0: 0, ph: 0, hit: true, sq: 0, id: 0, flip: 0 }];
     this.on = this.caps[0];
     this.y = this.surf(this.on, this.px);
@@ -156,6 +156,7 @@
     return false;
   };
   Logic.prototype.exitSeg = function () {
+    this.salida = true;   // hasta pisar la siguiente seta, una caída cuenta como «al salir del tramo»
     var land = null;
     for (var i = 0; i < this.caps.length; i++) if (this.caps[i].x > this.px) { land = this.caps[i]; break; }
     this.mode = 'salto'; this.gdir = -1; this.grip = false; this.on = null; this.flaps = 1; this.air = 1;
@@ -212,7 +213,7 @@
       this.vy -= GF * dt;
       this.y += this.vy * dt;
       if (this.y + 30 > TOP) { this.y = TOP - 30; this.vy = Math.min(0, this.vy); }
-      if (this.y < 0) { this.dead = true; this.y = 0; this.events.push('dead'); }
+      if (this.y < 0) { this.dead = true; this.causa = 'caida'; this.y = 0; this.events.push('dead'); }
     } else {
       var prev = this.y;
       this.air += dt;
@@ -223,7 +224,7 @@
         if (Math.abs(this.px - c.x) > c.w / 2 + FOOT) continue;
         var s = this.surf(c, this.px);
         if (prev >= s - 6 && this.y <= s) {
-          this.on = c; this.y = s; this.vy = 0; this.flaps = 1; c.sq = 1;
+          this.on = c; this.y = s; this.vy = 0; this.flaps = 1; c.sq = 1; this.salida = false;
           if (!c.hit) {
             c.hit = true; this.score++; this.events.push('land');
             var efecto = c.flip === 3 ? (this.rng() < 0.5 ? 1 : 2) : c.flip;
@@ -235,9 +236,9 @@
           break;
         }
       }
-      if (this.y < 0) { this.dead = true; this.y = 0; this.events.push('dead'); }
+      if (this.y < 0) { this.dead = true; this.causa = this.salida ? 'salida_tramo' : 'caida'; this.y = 0; this.events.push('dead'); }
     }
-    if (!this.dead && this.mode !== 'salto' && this.hit()) { this.dead = true; this.events.push('dead'); }
+    if (!this.dead && this.mode !== 'salto' && this.hit()) { this.dead = true; this.causa = 'choque'; this.events.push('dead'); }
     this.pass();
     this.gen();
   };
@@ -278,6 +279,8 @@
 
   /* ---------- juego en pantalla ---------- */
   var $ = function (id) { return document.getElementById(id); };
+  var VERSION = ((document.currentScript && /[?&]v=([^&]+)/.exec(document.currentScript.src)) || [])[1] || 'local';
+  var MODOS = { salto: 'salto', vuelo: 'polilla', grav: 'escarabajo', tele: 'teletransporte' }, playAt = 0, usadoTipo = null;
   var KEY = 'setas.record.v4', memRecord = 0;
   var CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   // Récords a cero cada vez que se endurece el juego: se borran los de versiones anteriores.
@@ -296,6 +299,15 @@
   // (con sus botones o con Z y X)
   var BOLSA = 'setas.bolsa', bolsa = { caracol: 0, trebol: 0 }, lentoT = 0, usado = false;
   try { var b0 = JSON.parse(localStorage.getItem(BOLSA) || '{}'); ['caracol', 'trebol'].forEach(function (k) { bolsa[k] = Math.max(0, b0[k] | 0); }); } catch (e) { /* sin almacenamiento */ }
+  function bolsaTorneo() {
+    var T = window.TORNEO;
+    if (!T || Date.now() < T.ini) return;
+    try {
+      if (localStorage.getItem('setas.bolsa.torneo')) return;
+      localStorage.setItem('setas.bolsa.torneo', '1');
+    } catch (e) { return; }
+    bolsa.caracol = bolsa.trebol = 0; guardaBolsa();
+  }
   function guardaBolsa() { try { localStorage.setItem(BOLSA, JSON.stringify(bolsa)); } catch (e) { /* solo esta visita */ } }
   function bagUI() {
     ['caracol', 'trebol'].forEach(function (k) {
@@ -308,8 +320,8 @@
   function usar(k) {
     if (!(bolsa[k] > 0) || !(state === 'ready' || state === 'play') || L.dead) return;
     if (usado) return;
-    if (state === 'ready') { state = 'play'; $('g-hint').hidden = true; }
-    bolsa[k]--; usado = true; guardaBolsa();
+    if (state === 'ready') { state = 'play'; playAt = performance.now(); $('g-hint').hidden = true; }
+    bolsa[k]--; usado = true; usadoTipo = k; guardaBolsa();
     if (k === 'caracol') { lentoT = LENTO; toast('Todo va más despacio'); } else L.use('trebol');
     bagUI();
     canvas.focus({ preventScroll: true });
@@ -453,7 +465,7 @@
 
   function reset() {
     L = new Logic(Math.random);
-    ov = oh = slow = lentoT = 0; usado = false; warn(null);
+    ov = oh = slow = lentoT = 0; usado = false; usadoTipo = null; bolsaTorneo(); warn(null);
     state = 'ready'; parts = []; trail = []; syms = []; kick = 0; spin = 0; acc = 0; last = performance.now();
     $('g-score').textContent = '0';
     $('g-hint').hidden = false;
@@ -476,7 +488,7 @@
   }
   function tap() {
     if (state === 'intro') { endIntro(); return; }
-    if (state === 'ready') { state = 'play'; $('g-hint').hidden = true; L.tap(); bagUI(); return; }
+    if (state === 'ready') { state = 'play'; playAt = performance.now(); $('g-hint').hidden = true; L.tap(); bagUI(); return; }
     if (state === 'play') { L.tap(); return; }
     if (state === 'over' && performance.now() - deadAt > 700) reset();
   }
@@ -491,7 +503,8 @@
     $('g-best').textContent = isNew && L.score ? '¡Nuevo récord!' : 'Tu récord: ' + best;
     $('g-copy').textContent = 'Copiar resultado';
     $('g-over').hidden = false;
-    if (window.Ranking) window.Ranking.fin(L.score);
+    if (window.Ranking) window.Ranking.fin(L.score, { duracion: playAt ? (performance.now() - playAt) / 1000 : 0, modo: MODOS[L.mode] || 'salto',
+      causa: L.causa || 'choque', bonificador: usadoTipo, version: VERSION });
   }
 
   // Setas con sprites: sombrero estirado a la anchura de la seta y pie en tres trozos
@@ -989,6 +1002,7 @@
 
   function key(e) {
     if (e.key === 'Escape') { window.closeGame(); return; }
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
     if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) tap(); }
     if (!e.repeat && (e.key === 'z' || e.key === 'Z')) usar('caracol');

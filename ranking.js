@@ -1,20 +1,31 @@
-/* Ranking de los cuatro, guardado en Supabase. Cada uno elige su nombre una vez (se recuerda en
-   su navegador) y, al acabar una partida, si mejora su marca, se apunta. La tabla y sus permisos
-   están en supabase.sql. Sin URL ni clave, el ranking no aparece y el juego sigue igual. */
+/* Ranking en Supabase, registro de partidas y mensaje del líder.
+   - Cada persona escribe su nombre la primera vez (se recuerda en su navegador y se puede cambiar).
+   - Periodo de prueba hasta el domingo 6/12 00:00 (Madrid); torneo hasta el lunes 7/12 22:00. En el torneo
+     solo cuentan las marcas apuntadas desde su inicio; la fecha la pone el servidor.
+   - Al acabar cada partida se envía una fila a «partidas» (seguimiento), sin esperar ni bloquear el juego.
+   - Quien va primero puede dejar un mensaje; el servidor comprueba que de verdad va primero.
+   Las tablas y sus permisos están en supabase.sql y supabase-v2.sql. Todo el texto ajeno se pinta con
+   textContent, nunca como HTML. */
 (function () {
   'use strict';
-  // Datos públicos del proyecto (Supabase > Project Settings > API): la URL y la clave
-  // «publishable» o «anon». Nunca la «secret» ni la «service_role».
+  // Datos públicos del proyecto: la URL y la clave «publishable». Nunca la «secret» ni la «service_role».
   var URL = 'https://ourrzpiwzglrfokwghyx.supabase.co';
   var KEY = 'sb_publishable_VtQK8oCFJHE9ny2K_Wjyhw_b3DXlKS4';
-  var NOMBRES = ['Dani', 'Kerry', 'Mikel', 'Rodrigo'];
-  var QUIEN = 'setas.quien', ENVIADO = 'setas.enviado.v4', PEND = 'setas.pendiente.v4';
+  var INI = Date.parse('2026-12-05T23:00:00Z'), FIN = Date.parse('2026-12-07T21:00:00Z');
+  var QUIEN = 'setas.quien', ENVIADO = 'setas.enviado.v5', PEND = 'setas.pendiente.v5', TOP = 10;
+  window.TORNEO = { ini: INI, fin: FIN };
 
   var $ = function (id) { return document.getElementById(id); };
   var on = !!(URL && KEY && window.fetch);
-  var quien = null, pendiente = 0, ultimo = null, falloEnvio = false;
-  try { quien = localStorage.getItem(QUIEN); } catch (e) { /* sin almacenamiento */ }
-  if (NOMBRES.indexOf(quien) < 0) quien = null;
+  var quien = null, pendiente = null, partidaPend = null, ultimo = null, falloEnvio = false, lider = null;
+
+  function periodo() { var t = Date.now(); return t < INI ? 'prueba' : t < FIN ? 'torneo' : 'fin'; }
+  // Nombre: sin caracteres de control, espacios seguidos reducidos y recortado; de 1 a 20 caracteres
+  function limpio(t) { return String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-\u009f]/g, '').replace(/\s+/g, ' ').trim(); }
+  function largo(t) { return Array.from(t).length; }
+  function nombreOk(t) { return largo(t) >= 1 && largo(t) <= 20; }
+  try { quien = limpio(localStorage.getItem(QUIEN)); } catch (e) { /* sin almacenamiento */ }
+  if (!quien || !nombreOk(quien)) quien = null;
 
   function cabeceras(extra) {
     var h = { apikey: KEY, 'Content-Type': 'application/json' };
@@ -27,47 +38,85 @@
     op = op || {}; if (ctl) op.signal = ctl.signal;
     return fetch(URL.replace(/\/$/, '') + '/rest/v1/' + ruta, op).then(function (r) {
       clearTimeout(t);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
       return r.status === 204 || r.status === 201 ? null : r.json();
     }, function (e) { clearTimeout(t); throw e; });
   }
+  function enviar(tabla, fila) {
+    return pedir(tabla, { method: 'POST', headers: cabeceras({ Prefer: 'return=minimal' }), body: JSON.stringify(fila) });
+  }
+  // Filtro del periodo: en prueba, lo anterior al torneo; en el torneo y después, solo lo del torneo
+  function filtro() {
+    var a = new Date(INI).toISOString(), b = new Date(FIN).toISOString();
+    return periodo() === 'prueba' ? '&creado=lt.' + a : '&and=(creado.gte.' + a + ',creado.lt.' + b + ')';
+  }
+  // Mejor marca de cada nombre; empate: quien la consiguió antes (la misma regla que lider_actual() en el servidor)
   function leer() {
-    return pedir('puntuaciones?select=nombre,puntos&order=puntos.desc&limit=400', { headers: cabeceras({}) }).then(function (filas) {
-      var mejor = {};
-      NOMBRES.forEach(function (n) { mejor[n] = 0; });
-      (filas || []).forEach(function (f) { if (f && mejor.hasOwnProperty(f.nombre) && f.puntos > mejor[f.nombre]) mejor[f.nombre] = f.puntos; });
-      return mejor;
+    return pedir('puntuaciones?select=nombre,puntos,creado&order=puntos.desc,creado.asc&limit=2000' + filtro(), { headers: cabeceras({}) }).then(function (filas) {
+      var visto = {}, lista = [];
+      (filas || []).forEach(function (f) { if (f && typeof f.nombre === 'string' && !visto[f.nombre]) { visto[f.nombre] = 1; lista.push({ nombre: f.nombre, puntos: f.puntos | 0 }); } });
+      return lista;
     });
   }
-  function enviado() { try { return parseInt(localStorage.getItem(ENVIADO + '.' + quien) || '0', 10) || 0; } catch (e) { return 0; } }
-  // Si no hay conexión, la mejor marca sin enviar se guarda y se reintenta en la siguiente partida
-  function guardada(k, v) {
-    try { if (v != null) localStorage.setItem(k + '.' + quien, String(v)); return parseInt(localStorage.getItem(k + '.' + quien) || '0', 10) || 0; } catch (e) { return v || 0; }
-  }
-  function apuntar(p) {
-    if (!quien) return Promise.resolve(0);
-    p = Math.max(p || 0, guardada(PEND));
-    if (!(p > 0) || p <= enviado()) return Promise.resolve(0);
-    guardada(PEND, p);
-    return pedir('puntuaciones', { method: 'POST', headers: cabeceras({ Prefer: 'return=minimal' }), body: JSON.stringify({ nombre: quien, puntos: p }) })
-      .then(function () { guardada(ENVIADO, p); guardada(PEND, 0); return p; });
+  function leerMensaje() {
+    var desde = periodo() === 'prueba' ? '' : '&creado=gte.' + new Date(INI).toISOString();
+    return pedir('mensajes_lider?select=nombre,texto&order=creado.desc&limit=1' + desde, { headers: cabeceras({}) })
+      .then(function (f) { return f && f[0] ? f[0] : null; }, function () { return null; });
   }
 
-  function pintar(mejor, aviso) {
+  // Marcas por nombre y periodo: solo se envía si mejora la mejor ya enviada; sin red, se reintenta luego
+  function clave(k) { return k + '.' + periodo() + '.' + quien; }
+  function guardada(k, v) {
+    try { if (v != null) localStorage.setItem(clave(k), String(v)); return parseInt(localStorage.getItem(clave(k)) || '0', 10) || 0; } catch (e) { return v || 0; }
+  }
+  function apuntar(p) {
+    if (!quien || periodo() === 'fin') return Promise.resolve(0);
+    p = Math.max(p || 0, guardada(PEND));
+    if (!(p > 0) || p <= guardada(ENVIADO)) return Promise.resolve(0);
+    guardada(PEND, p);
+    return enviar('puntuaciones', { nombre: quien, puntos: Math.min(999, p) }).then(function () { guardada(ENVIADO, p); guardada(PEND, 0); return p; });
+  }
+  function partida(d) {
+    var fila = { nombre: quien, puntos: Math.max(0, Math.min(999, d.puntos | 0)), duracion: Math.max(0, Math.min(7200, Math.round(d.duracion * 10) / 10)),
+      modo: d.modo, causa: d.causa, bonificador: d.bonificador || null, version: String(d.version || 'local').slice(0, 20) };
+    enviar('partidas', fila).catch(function () { /* el seguimiento nunca molesta al juego */ });
+  }
+
+  function fase() {
+    var p = periodo();
+    $('rk-fase').textContent = p === 'prueba' ? 'Prueba · el torneo empieza el domingo a las 00:00' : p === 'torneo' ? 'Torneo · hasta el lunes a las 22:00' : 'Torneo terminado';
+    $('rk-fase').className = 'f-' + p;
+  }
+  function pintar(lista, aviso) {
     var ol = $('rk-list');
     ol.textContent = '';
-    NOMBRES.slice().sort(function (a, b) { return mejor[b] - mejor[a] || NOMBRES.indexOf(a) - NOMBRES.indexOf(b); }).forEach(function (n, i) {
+    lider = lista[0] ? lista[0].nombre : null;
+    var yo = -1;
+    lista.forEach(function (f, i) { if (f.nombre === quien) yo = i; });
+    lista.forEach(function (f, i) {
+      if (i >= TOP && i !== yo) return;
       var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
-      a.textContent = (mejor[n] && i === 0 ? '👑 ' : '') + n + (n === quien ? ' (tú)' : '');
-      b.textContent = mejor[n] ? String(mejor[n]) : '—';
-      if (n === quien) li.className = 'yo';
+      a.textContent = (i + 1) + '. ' + (i === 0 ? '👑 ' : '') + f.nombre + (f.nombre === quien ? ' (tú)' : '');
+      b.textContent = String(f.puntos);
+      if (f.nombre === quien) li.className = 'yo';
       li.appendChild(a); li.appendChild(b); ol.appendChild(li);
     });
+    if (!lista.length) { var v = document.createElement('li'); v.className = 'vacio'; v.textContent = 'Aún no hay marcas en este periodo.'; ol.appendChild(v); }
     $('rk-msg').textContent = aviso || '';
+    $('rk-msgform').hidden = !(quien && lider === quien && periodo() !== 'fin');
+  }
+  function pintarMensaje(m) {
+    var box = $('rk-lider');
+    box.hidden = !m;
+    if (!m) return;
+    $('rk-lider-txt').textContent = '«' + m.texto + '»';
+    $('rk-lider-de').textContent = 'Mensaje del líder · ' + m.nombre;
   }
   function cargar(aviso) {
+    fase();
     $('rk-msg').textContent = 'Cargando el ranking…';
-    leer().then(function (m) { ultimo = m; pintar(m, aviso || (falloEnvio ? 'Sin conexión: tu marca se apuntará en la próxima partida.' : '')); falloEnvio = false; }, function () {
+    leerMensaje().then(pintarMensaje);
+    leer().then(function (l) { ultimo = l; pintar(l, aviso || (falloEnvio ? 'Sin conexión: tu marca se apuntará en la próxima partida.' : '')); falloEnvio = false; }, function () {
       var m = falloEnvio ? 'Sin conexión: tu marca se apuntará en la próxima partida.' : 'Sin conexión: no se ha podido actualizar el ranking.';
       falloEnvio = false;
       if (ultimo) pintar(ultimo, m); else $('rk-msg').textContent = m;
@@ -76,29 +125,42 @@
   function elegirVisible(v) {
     $('rk-who').hidden = !v;
     $('rk-change').hidden = v || !quien;
+    if (v) { $('rk-name').value = quien || ''; $('rk-err').textContent = ''; }
   }
-  function fin(puntos) {
+  // d = { puntos, duracion, modo, causa, bonificador, version }
+  function fin(puntos, d) {
     if (!on) return;
+    if (d) { d.puntos = puntos; if (quien) partida(d); else partidaPend = d; }
     $('g-rank').hidden = false;
+    $('rk-msgform').hidden = true;
     if (!quien) { pendiente = puntos; elegirVisible(true); cargar(); return; }
     elegirVisible(false);
     apuntar(puntos).then(function (p) { cargar(p ? 'Apuntado: ' + p + ' para ' + quien + '.' : ''); },
       function () { falloEnvio = true; cargar(); });
   }
 
-  window.Ranking = { fin: fin, activo: on };
+  window.Ranking = { fin: fin, activo: on, periodo: periodo };
   if (!on) return;
-  var box = $('rk-names');
-  NOMBRES.forEach(function (n) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'alt'; b.textContent = n;
-    b.addEventListener('click', function () {
-      quien = n;
-      try { localStorage.setItem(QUIEN, n); } catch (e) { /* se pedirá otra vez */ }
-      var p = pendiente; pendiente = 0;
-      fin(p);
-    });
-    box.appendChild(b);
+  $('rk-who').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var n = limpio($('rk-name').value);
+    if (!nombreOk(n)) { $('rk-err').textContent = 'Escribe un nombre de 1 a 20 caracteres.'; return; }
+    quien = n;
+    try { localStorage.setItem(QUIEN, n); } catch (e) { /* se pedirá otra vez */ }
+    if (partidaPend) { partida(partidaPend); partidaPend = null; }
+    var p = pendiente; pendiente = null;
+    fin(p || 0);
   });
-  $('rk-change').addEventListener('click', function () { pendiente = 0; elegirVisible(true); });
+  $('rk-change').addEventListener('click', function () { pendiente = null; elegirVisible(true); $('rk-name').focus(); });
+  $('rk-msgform').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var t = limpio($('rk-txt').value);
+    if (!largo(t) || largo(t) > 80) { $('rk-msg').textContent = 'El mensaje debe tener de 1 a 80 caracteres.'; return; }
+    $('rk-msg').textContent = 'Publicando…';
+    enviar('mensajes_lider', { nombre: quien, texto: t }).then(function () {
+      $('rk-txt').value = ''; cargar('Mensaje publicado.');
+    }, function (e) {
+      cargar(e && (e.status === 401 || e.status === 403) ? 'Solo puede escribir quien va primero ahora mismo.' : 'No se ha podido publicar el mensaje.');
+    });
+  });
 })();

@@ -61,11 +61,17 @@ header p{margin:0;color:var(--soft);font-size:clamp(17px,2.4vw,20px)}
 #g-rank h3{margin:0 0 6px;font:400 20px/1.1 Caprasimo,Georgia,serif;text-align:center}
 #rk-list{margin:0;padding:0;list-style:none;counter-reset:rk}
 #rk-list li{display:flex;justify-content:space-between;gap:12px;padding:5px 4px;border-bottom:1px solid #fff4df22;font-variant-numeric:tabular-nums;counter-increment:rk}
-#rk-list li span:first-child::before{content:counter(rk) ". ";opacity:.6}
+#rk-list li.vacio{justify-content:center;opacity:.75}
+#g-over #rk-fase{margin:0 0 8px;font-size:13px;text-align:center;opacity:.8}#rk-fase.f-torneo{color:#ffd27a;opacity:1;font-weight:600}
+#rk-lider{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#ffd27a1f;border-left:3px solid #ffd27a}#rk-lider blockquote{margin:0;overflow-wrap:anywhere}#rk-lider figcaption{margin-top:2px;font-size:13px;opacity:.8;overflow-wrap:anywhere}
+#g-over #rk-who,#g-over #rk-msgform{margin-top:10px}#g-over #rk-who label,#g-over #rk-msgform label{display:block;margin-bottom:6px;font-size:14px;text-align:center}
+#g-over #rk-who div,#g-over #rk-msgform div{grid-template-columns:1fr auto;gap:8px}
+#g-rank input{min-width:0;min-height:44px;padding:0 10px;border:1px solid #fff4df55;border-radius:10px;background:#04191a;color:#fff4df;font:16px Figtree,system-ui,sans-serif}
+#g-rank input:focus-visible{outline:3px solid var(--mint);outline-offset:1px}
+#g-over #rk-err{margin:6px 0 0;font-size:14px;color:#ffb4a8;text-align:center}#g-over #rk-err:empty{display:none}
+#rk-list li span:first-child{overflow-wrap:anywhere}
 #rk-list li.yo{font-weight:600;color:#ffd27a}
 #rk-list li:last-child{border-bottom:0}
-#g-over #rk-who p{margin:10px 0 8px;text-align:center}
-#g-over #rk-names{grid-template-columns:1fr 1fr;gap:8px}
 #g-over #rk-msg{margin:8px 0 0;font-size:14px;text-align:center;opacity:.85}
 #g-over #rk-msg:empty{display:none}
 #game button.rk-link{display:block;min-height:36px;margin:4px auto 0;padding:0 12px;background:none;font-size:14px;font-weight:400;text-decoration:underline}
@@ -156,12 +162,15 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
   <div id="g-over" hidden>
     <h2 id="g-title"></h2>
     <p id="g-best"></p>
-    <section id="g-rank" hidden aria-label="Ranking de los cuatro">
+    <section id="g-rank" hidden aria-label="Ranking">
       <h3>Ranking</h3>
+      <p id="rk-fase"></p>
+      <figure id="rk-lider" hidden><blockquote id="rk-lider-txt"></blockquote><figcaption id="rk-lider-de"></figcaption></figure>
       <ol id="rk-list"></ol>
-      <div id="rk-who" hidden><p>¿Quién eres? Solo se pregunta una vez.</p><div id="rk-names"></div></div>
+      <form id="rk-who" hidden><label for="rk-name">¿Cómo te llamas? Se guarda en este navegador.</label><div><input id="rk-name" maxlength="20" autocomplete="nickname" enterkeyhint="done"><button type="submit">Guardar</button></div><p id="rk-err" role="alert"></p></form>
+      <form id="rk-msgform" hidden><label for="rk-txt">Vas primero: deja un mensaje para el resto</label><div><input id="rk-txt" maxlength="80" enterkeyhint="send"><button type="submit">Publicar</button></div></form>
       <p id="rk-msg" role="status"></p>
-      <button id="rk-change" class="rk-link" type="button" hidden>No soy yo</button>
+      <button id="rk-change" class="rk-link" type="button" hidden>Cambiar nombre</button>
     </section>
     <div>
       <button id="g-again" type="button">Otra vez</button>
@@ -181,19 +190,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261204j"></script>
-<script defer src="deriva/shaders.js?v=20261204j"></script>
-<script defer src="deriva/renderer.js?v=20261204j"></script>
-<script defer src="deriva/director.js?v=20261204j"></script>
-<script defer src="deriva/audio.js?v=20261204j"></script>
-<script defer src="deriva/symbols-lib.js?v=20261204j"></script>
-<script defer src="deriva/symbols.js?v=20261204j"></script>
-<script defer src="visuales.js?v=20261204j"></script>
-<script defer src="degenera.js?v=20261204j"></script>
-<script defer src="cosas.js?v=20261204j"></script>
-<script defer src="cabana.js?v=20261204j"></script>
-<script defer src="ranking.js?v=20261204j"></script>
-<script defer src="juego.js?v=20261204j"></script>
+<script defer src="deriva/util.js?v=20261204l"></script>
+<script defer src="deriva/shaders.js?v=20261204l"></script>
+<script defer src="deriva/renderer.js?v=20261204l"></script>
+<script defer src="deriva/director.js?v=20261204l"></script>
+<script defer src="deriva/audio.js?v=20261204l"></script>
+<script defer src="deriva/symbols-lib.js?v=20261204l"></script>
+<script defer src="deriva/symbols.js?v=20261204l"></script>
+<script defer src="visuales.js?v=20261204l"></script>
+<script defer src="degenera.js?v=20261204l"></script>
+<script defer src="cosas.js?v=20261204l"></script>
+<script defer src="cabana.js?v=20261204l"></script>
+<script defer src="ranking.js?v=20261204l"></script>
+<script defer src="juego.js?v=20261204l"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */
