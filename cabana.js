@@ -8,30 +8,15 @@
   var f1 = function (v) { return Math.round(v * 10) / 10; };
 
   // Cabaña en unidades propias: base en (0,0), 100 de ancho y unos 100 de alto
+  // Cabaña dibujada a mano (img/cabana.webp, 1368×914 en el original): 124 unidades de ancho, pies en (0,0).
+  // Las ventanas, medidas sobre el dibujo, quedan en x −43,7…−20,6 y 20,5…43,6; y −41,5…−17,5.
+  var VENT = [-43.7, 20.5], VY = -41.5, VW = 23.1, VH = 24;
   function cabin() {
-    var s = '<rect x="18" y="-96" width="11" height="22" fill="#7a3a33"/>';
-    for (var i = 0; i < 3; i++) s += '<circle class="cs-smoke" style="animation-delay:' + (-i * 2) + 's" cx="23" cy="-100" r="4" fill="#e7e2d6" opacity=".7"/>';
-    s += '<rect x="-44" y="-54" width="88" height="54" fill="#f2c230"/>';
-    for (var y = -46; y < 0; y += 8) s += '<path d="M-44,' + y + 'H44" stroke="#d9a520" stroke-width="1.2"/>';
-    s += '<path d="M-56,-50L0,-94L56,-50Z" fill="#b5483f"/><path d="M-56,-50L0,-94L56,-50L50,-50L0,-88L-50,-50Z" fill="#8c3530"/>' +
-      // puerta cerrada con su pomo y un candado de broma
-      '<rect x="-9" y="-36" width="18" height="36" rx="2" fill="#7a4a2a" stroke="#4a2c1a" stroke-width="1.5"/><path d="M-9,-24H9M-9,-12H9" stroke="#5f3a22" stroke-width="1"/>' +
-      '<circle cx="5" cy="-17" r="1.6" fill="#f2b632"/><rect x="-3" y="-22" width="6" height="5" rx="1" fill="#c9c2b0"/><path d="M-2,-22v-2a2,2 0 0 1 4,0v2" stroke="#c9c2b0" stroke-width="1.2" fill="none"/>';
-    [-27, 27].forEach(function (x) {
-      s += '<rect x="' + (x - 10) + '" y="-42" width="20" height="18" fill="#fff4df"/><rect x="' + (x - 8) + '" y="-40" width="16" height="14" fill="#ffd97a"/>' +
-        '<path d="M' + x + ',-40V-26M' + (x - 8) + ',-33H' + (x + 8) + '" stroke="#fff4df" stroke-width="1.6"/>' +
-        '<path d="M' + (x - 8) + ',-40Q' + (x - 4) + ',-33 ' + (x - 8) + ',-26Z M' + (x + 8) + ',-40Q' + (x + 4) + ',-33 ' + (x + 8) + ',-26Z" fill="#ee4433" opacity=".8"/>' +
-        '<rect x="' + (x - 11) + '" y="-25" width="22" height="3" fill="#fff4df"/>';
-    });
-    // macetas colgando del alero
-    [-50, 50].forEach(function (x, i) {
-      s += '<g class="cb-pot" style="animation-delay:' + (-i * 1.6) + 's"><path d="M' + (x - 3) + ',-48L' + x + ',-36L' + (x + 3) + ',-48" stroke="#4a2c1a" stroke-width=".9" fill="none"/>' +
-        '<path d="M' + (x - 6) + ',-37H' + (x + 6) + 'L' + (x + 4) + ',-29H' + (x - 4) + 'Z" fill="#c8743a"/>' +
-        '<path d="M' + (x - 5) + ',-37Q' + (x - 9) + ',-30 ' + (x - 8) + ',-24M' + (x + 5) + ',-37Q' + (x + 9) + ',-31 ' + (x + 7) + ',-26" stroke="#3c6e47" stroke-width="1.6" fill="none"/>' +
-        '<circle cx="' + (x - 3) + '" cy="-40" r="2.6" fill="#ee4433"/><circle cx="' + (x + 2) + '" cy="-41" r="2.6" fill="#f08a5d"/><circle cx="' + (x + 5) + '" cy="-38.5" r="2.2" fill="#b58cff"/></g>';
-    });
-    return s;
+    var s = '';
+    for (var i = 0; i < 3; i++) s += '<circle class="cs-smoke" style="animation-delay:' + (-i * 2) + 's" cx="36" cy="-86" r="4" fill="#e7e2d6" opacity=".7"/>';
+    return s + '<image href="img/cabana.webp" x="-62" y="-82.8" width="124" height="82.8"/>';
   }
+
 
   // Trufa: grumo irregular color avellana
   function truffle(x, y, r, rnd) {
@@ -76,13 +61,13 @@
   window.Cabana = {
     // e = { W, H, ground, caps: [{ x, w, top }] }: busca sitio sobre las setas bajas de la izquierda
     scene: function (e) {
-      var k = Math.max(0.75, Math.min(1.35, e.W / 420)), half = 58 * k;
+      var k = Math.max(0.75, Math.min(1.35, e.W / 420)), half = 62 * k;
       var x = e.caps.length > 2 ? (e.caps[0].x + e.caps[1].x) / 2 + 8 : e.W * 0.3;
       x = Math.max(half + 6, Math.min(e.W - half - 6, x));
       var base = e.ground - 40;
       e.caps.forEach(function (c) { if (Math.abs(c.x - x) < half + c.w / 2) base = Math.min(base, c.top - 6); });
-      if (base - 100 * k < 6) { k = Math.max(0.5, (base - 6) / 100); half = 58 * k; }
-      wins = [-27, 27].map(function (wx) { return { x: x + (wx - 13) * k, y: base + (-45) * k, w: 26 * k, h: 24 * k }; });
+      if (base - 100 * k < 6) { k = Math.max(0.5, (base - 6) / 100); half = 62 * k; }
+      wins = VENT.map(function (wx) { return { x: x + wx * k, y: base + VY * k, w: VW * k, h: VH * k }; });
       var R = half * 1.9;
       return '<path d="M' + f1(x - R * 1.6) + ',' + f1(e.ground + 8) + 'C' + f1(x - R) + ',' + f1(base + 4) + ' ' + f1(x - half) + ',' + f1(base) + ' ' + f1(x) + ',' + f1(base) +
         'C' + f1(x + half) + ',' + f1(base) + ' ' + f1(x + R) + ',' + f1(base + 4) + ' ' + f1(x + R * 1.6) + ',' + f1(e.ground + 8) + 'Z" fill="var(--near)"/>' +
