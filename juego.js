@@ -71,7 +71,7 @@
     var dh = Math.min(88, top - last.y0 + last.amp * 0.6), t = (JUMP + Math.sqrt(JUMP * JUMP - 2 * G * dh)) / G;
     var c = { x: last.x + last.w / 2 + this.speed(n - 1 + this.extra) * t * (0.5 + 0.2 * r()) + 60, w: 120, y: top, y0: top, amp: 0, w0: 0, ph: 0, hit: false, sq: 0, id: n, flip: 0, seg: type };
     this.caps.push(c);
-    var x = c.x + c.w / 2, prev = 0, mid = top + 40, i, k = type === 'grav' ? 7 : 6, sp = this.speed(n + 4 + this.extra);
+    var x = c.x + c.w / 2, prev = 0, mid = top + 40, i, k = type === 'grav' ? 10 : 6, sp = this.speed(n + 4 + this.extra);
     if (type === 'tele') {
       // Setas tumbadas a distintas alturas, como barreras: dos seguidas nunca a la misma altura y como mucho
       // dos a la vez en pantalla, así que siempre queda una franja libre; tocar mientras el cursor cruza una, mata.
@@ -113,9 +113,10 @@
     } else {
       x += 330;
       for (i = 0; i < k; i++) {
-        var side = i === 0 ? 0 : (r() < 0.7 ? 1 - prev : prev);
-        if (i) x += side !== prev ? sp * 0.75 + 130 + 60 * r() : 190 + 70 * r();
-        this.obs.push({ x: x, w: 44, kind: 'g', side: side, h: 64 + 26 * r(), passed: false });
+        // Más setas, más altas y más juntas: cambios de lado seguidos con el tiempo justo para cruzar
+        var side = i === 0 ? 0 : (r() < 0.8 ? 1 - prev : prev);
+        if (i) x += side !== prev ? sp * 0.62 + 75 + 55 * r() : 150 + 60 * r();
+        this.obs.push({ x: x, w: 48, kind: 'g', side: side, h: 76 + 40 * r(), passed: false });
         prev = side;
       }
     }
