@@ -458,15 +458,32 @@
     ctx.restore();
   }
 
-  function firs(off, hh, col, step, base) {
-    ctx.fillStyle = col;
-    var first = Math.floor((off - 160) / step) - 1, n = Math.ceil((VW + 320) / step) + 3;
-    for (var i = first; i < first + n; i++) {
-      var q = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, t = hh * (0.6 + 0.5 * q), r = t * 0.26, x = i * step + q * step * 0.5 - off;
-      ctx.beginPath(); ctx.moveTo(x, base - t);
-      ctx.quadraticCurveTo(x + r * 0.35, base - t * 0.45, x + r, base - t * 0.2); ctx.lineTo(x + r, base + 8);
-      ctx.lineTo(x - r, base + 8); ctx.lineTo(x - r, base - t * 0.2); ctx.quadraticCurveTo(x - r * 0.35, base - t * 0.45, x, base - t); ctx.fill();
-    }
+  // Fondo dibujado a mano, como en la portada: dos franjas de bosque y el césped, que se repiten a lo ancho.
+  // Se preparan al abrir el juego, oscurecidas según la hora (--luz) y moradas si el bosque ya cambió de color.
+  var FONDO = {}, BAKED = {};
+  ['bosque-lejos', 'bosque-cerca', 'cesped'].forEach(function (n) { var im = new Image(); im.decoding = 'async'; im.src = 'img/' + n + '.webp'; FONDO[n] = im; });
+  function bake() {
+    var luz = parseFloat(css('--luz')) || 1, morado = document.body.classList.contains('cx-9');
+    BAKED = {};
+    Object.keys(FONDO).forEach(function (n) {
+      var im = FONDO[n];
+      if (!im.complete || !im.naturalWidth) return;
+      var c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      x.drawImage(im, 0, 0);
+      if (morado) {
+        x.globalCompositeOperation = 'hue'; x.fillStyle = '#8a3a9a'; x.fillRect(0, 0, c.width, c.height);
+        x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+      }
+      if (luz < 0.99) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(4,20,24,' + (1 - luz).toFixed(2) + ')'; x.fillRect(0, 0, c.width, c.height); }
+      BAKED[n] = c;
+    });
+  }
+  function strip(n, off, hh, bottom) {
+    var c = BAKED[n];
+    if (!c) { if (!FONDO[n].complete || !FONDO[n].naturalWidth) return; bake(); c = BAKED[n]; }
+    var w = hh * c.width / c.height, x = -(((off % w) + w) % w);
+    for (; x < VW + 200; x += w) ctx.drawImage(c, x - 100, bottom - hh, w + 0.5, hh);
   }
 
   // El giro se ve como una carta que da la vuelta sobre el centro de la pantalla.
@@ -595,20 +612,14 @@
       ctx.translate(-GX, -py);
     }
     ctx.globalAlpha = 1 - 0.75 * trip;
-    firs(cam * 0.15, 250, pal.far, 62, base);
+    strip('bosque-lejos', cam * 0.15, 270, base + 2);
     ctx.globalAlpha = 1 - 0.5 * trip;
-    firs(cam * 0.35, 160, pal.near, 46, base);
+    strip('bosque-cerca', cam * 0.35, 180, base + 12);
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#05191a'; ctx.fillRect(-200, base, VW + 400, VH - base + 200);
     L.caps.forEach(function (c) { var x = c.x - cam; if (x > -200 && x < VW + 200) { mushroom(x, base, c, c.hit); if ((c.flip || c.seg) && state !== 'intro') portal(x, base, c); } });
     if (L.segs.length || L.obs.length) segWorld(base, cam);
-    ctx.fillStyle = '#05191a';
-    var g0 = Math.floor((cam - 160) / 11) - 1;
-    for (var i = g0; i < g0 + (VW + 320) / 11 + 3; i++) {
-      var q = Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1, x = i * 11 - cam, t = 7 + q * 14;
-      ctx.beginPath(); ctx.moveTo(x, base + 8); ctx.quadraticCurveTo(x + 2, base - t * 0.4, x + 5 * (q - 0.3), base - t);
-      ctx.quadraticCurveTo(x + 6, base - t * 0.3, x + 6, base + 8); ctx.fill();
-    }
+    strip('cesped', cam, 28, base + 8);
     parts.forEach(function (p) {
       ctx.globalAlpha = Math.max(0, Math.min(1, p.t / 0.7)); ctx.fillStyle = p.c;
       ctx.beginPath(); ctx.arc(p.x - cam, base - p.y, p.r, 0, 7); ctx.fill();
@@ -830,6 +841,7 @@
     document.querySelector('main').inert = true;
     document.querySelector('main').style.visibility = 'hidden';
     pal = { sky: css('--sky'), low: css('--low'), far: css('--far'), near: css('--near') };
+    bake();
     fxInit();
     trip = 0;
     size();
