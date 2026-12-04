@@ -363,7 +363,31 @@
     if (window.Ranking) window.Ranking.fin(L.score);
   }
 
+  // Setas con sprites: sombrero estirado a la anchura de la seta y pie en tres trozos
+  // (remate, tramo central estirable y base) para que no se deforme al alargarse.
+  var SETA = {};
+  ['seta-roja', 'seta-gris', 'seta-pie'].forEach(function (n) { var im = new Image(); im.decoding = 'async'; im.src = 'img/' + n + '.webp'; SETA[n] = im; });
+  function listo(im) { return im.complete && im.naturalWidth > 0; }
+  function mushroomSprite(x, base, c, lit) {
+    var cap = SETA[lit ? 'seta-roja' : 'seta-gris'], st = SETA['seta-pie'];
+    if (!listo(cap) || !listo(st)) return false;
+    var w = c.w, top = base - c.y, capH = capHeight(w), sq = c.sq > 0 ? Math.sin(c.sq * Math.PI) * 5 : 0;
+    var sw = Math.max(16, w * 0.3), f = sw / st.naturalWidth, y0 = top + capH * 0.8, y1 = base + 8, hT = 55 * f, hB = 63 * f;
+    ctx.save();
+    ctx.translate(x, sq);
+    if (!lit) ctx.globalAlpha = 0.92;
+    if (y1 - y0 > hT + hB) {
+      ctx.drawImage(st, 0, 0, 125, 55, -sw / 2, y0, sw, hT);
+      ctx.drawImage(st, 0, 55, 125, 130, -sw / 2, y0 + hT - 0.5, sw, y1 - y0 - hT - hB + 1);
+      ctx.drawImage(st, 0, 185, 125, 63, -sw / 2, y1 - hB, sw, hB);
+    } else ctx.drawImage(st, -sw / 2, y0, sw, Math.max(4, y1 - y0));
+    ctx.globalAlpha = 1;
+    ctx.drawImage(cap, -w / 2 - 2, top, w + 4, capH * 1.12);
+    ctx.restore();
+    return true;
+  }
   function mushroom(x, base, c, lit) {
+    if (mushroomSprite(x, base, c, lit)) return;
     var w = c.w, top = base - c.y, capH = capHeight(w), cy = top + capH, sw = w * 0.12;
     var sq = c.sq > 0 ? Math.sin(c.sq * Math.PI) * 5 : 0;
     ctx.save();
