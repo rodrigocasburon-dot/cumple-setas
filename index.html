@@ -39,7 +39,6 @@ header p{margin:0;color:var(--soft);font-size:clamp(17px,2.4vw,20px)}
 #g-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
 #g-fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #g-left,#g-score{text-shadow:0 0 6px #04141c,0 1px 3px #04141c}
-#g-fxb{position:absolute;right:12px;top:64px;font-size:15px!important;padding:0 14px!important}
 #g-left{position:absolute;left:16px;top:20px;margin:0;font-size:15px;font-variant-numeric:tabular-nums}
 #g-score{position:absolute;left:0;right:0;top:56px;margin:0;text-align:center;font:400 clamp(56px,14vw,96px)/1 Caprasimo,Georgia,serif;pointer-events:none}
 #game button{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#c8281c;color:#fff;font:600 17px Figtree,system-ui,sans-serif;cursor:pointer}
@@ -152,7 +151,6 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
   <p id="g-score" aria-live="off">0</p>
   <p id="g-warn" role="status" hidden></p>
   <button id="g-close" class="alt" type="button">Salir</button>
-  <button id="g-fxb" class="alt" type="button" aria-pressed="true">Visuales: sí</button>
   <p id="g-skip" hidden>Toca para omitir</p>
   <div id="g-bag">
     <button id="g-b-caracol" class="alt" type="button" hidden aria-label="Usar caracol: todo va más despacio (tecla Z). Uno por partida"><img src="img/caracol.webp" alt=""><span>×1</span></button>
@@ -190,19 +188,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261204l"></script>
-<script defer src="deriva/shaders.js?v=20261204l"></script>
-<script defer src="deriva/renderer.js?v=20261204l"></script>
-<script defer src="deriva/director.js?v=20261204l"></script>
-<script defer src="deriva/audio.js?v=20261204l"></script>
-<script defer src="deriva/symbols-lib.js?v=20261204l"></script>
-<script defer src="deriva/symbols.js?v=20261204l"></script>
-<script defer src="visuales.js?v=20261204l"></script>
-<script defer src="degenera.js?v=20261204l"></script>
-<script defer src="cosas.js?v=20261204l"></script>
-<script defer src="cabana.js?v=20261204l"></script>
-<script defer src="ranking.js?v=20261204l"></script>
-<script defer src="juego.js?v=20261204l"></script>
+<script defer src="deriva/util.js?v=20261204m"></script>
+<script defer src="deriva/shaders.js?v=20261204m"></script>
+<script defer src="deriva/renderer.js?v=20261204m"></script>
+<script defer src="deriva/director.js?v=20261204m"></script>
+<script defer src="deriva/audio.js?v=20261204m"></script>
+<script defer src="deriva/symbols-lib.js?v=20261204m"></script>
+<script defer src="deriva/symbols.js?v=20261204m"></script>
+<script defer src="visuales.js?v=20261204m"></script>
+<script defer src="degenera.js?v=20261204m"></script>
+<script defer src="cosas.js?v=20261204m"></script>
+<script defer src="cabana.js?v=20261204m"></script>
+<script defer src="ranking.js?v=20261204m"></script>
+<script defer src="juego.js?v=20261204m"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */

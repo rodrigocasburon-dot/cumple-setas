@@ -330,8 +330,9 @@
   var open = false, raf = 0, L, state, ctx, canvas, W, H, K, VW, VH, GX, last, acc, parts, deadAt, stars, pal, spin, opener, T = 0, bitten = 0, puffed = false;
 
   /* ---------- visuales de Deriva como fondo: crecen con cada seta pisada ---------- */
-  var fx = null, trip = 0, kick = 0, trail = [], syms = [], FXKEY = 'setas.fx', fxOn = true;
-  try { fxOn = localStorage.getItem(FXKEY) !== '0'; } catch (e) { /* opcional */ }
+  // Los visuales son fijos e iguales para todos (no se pueden apagar: harían el juego más fácil). Solo se
+  // quitan con «reducir movimiento» del sistema o si el aparato no llega a 24 fps.
+  var fx = null, trip = 0, kick = 0, trail = [], syms = [], fxOn = true;
   function fxInit() {
     var PV = window.PV;
     if (fx !== null || CALM || !fxOn) return;
@@ -422,7 +423,7 @@
       if (fx.last && avg > fx.last * 0.88) { fx.q = Math.min(0.6, fx.q / 0.65); fx.fixed = true; fxSize(); return; }
     }
     fx.last = avg;
-    if (fx.q > 0.22) { fx.q *= 0.65; fxSize(); } else if (avg >= 1 / 24) { fx.off = true; fxLabel(); }
+    if (fx.q > 0.22) { fx.q *= 0.65; fxSize(); } else if (avg >= 1 / 24) fx.off = true;
   }
   function fxDraw(dt) {
     trip = window.PV ? window.PV.damp(trip, fxTarget(), state === 'intro' ? 0.35 : 0.8, dt) : 0;
@@ -443,12 +444,6 @@
     fx.R.draw({ time: fx.t, cur: D.cur, next: D.next, prog: PV.smoothstep(D.prog), vars: D.vars, center: [0, 0.1], pal: D.pal,
       audio: [A.bass, A.mid, A.treble, 0.35 * A.pulse + 0.9 * fx.pulse], sat: 1.25 + 0.75 * trip, bright: 0.95, warp: 1 + 0.6 * trip, colorT: D.colorT,
       contrast: 1 + 0.2 * trip, flow: 0.8 + 0.7 * trip, refuge: 0, fade: 1 });
-  }
-  function fxLabel() {
-    var b = $('g-fxb');
-    b.setAttribute('aria-pressed', fxOn ? 'true' : 'false');
-    b.textContent = fxOn ? 'Visuales: sí' : 'Visuales: no';
-    b.hidden = CALM || fx === false || !!(fx && fx.off);
   }
   var TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -1026,7 +1021,6 @@
     size();
     reset();
     startIntro();
-    fxLabel();
     addEventListener('resize', size);
     addEventListener('keydown', key);
     document.addEventListener('visibilitychange', pause);
@@ -1049,12 +1043,6 @@
   $('g-hint').addEventListener('pointerdown', function (e) { e.preventDefault(); tap(); });
   $('g-again').addEventListener('click', function () { reset(); canvas.focus({ preventScroll: true }); });
   $('g-exit').addEventListener('click', function () { window.closeGame(); });
-  $('g-fxb').addEventListener('click', function () {
-    fxOn = !fxOn;
-    try { localStorage.setItem(FXKEY, fxOn ? '1' : '0'); } catch (e) { /* opcional */ }
-    fxInit(); fxSize(); fxLabel();
-    canvas.focus({ preventScroll: true });
-  });
   $('g-close').addEventListener('click', function () { window.closeGame(); });
   $('g-b-caracol').addEventListener('click', function () { usar('caracol'); });
   $('g-b-trebol').addEventListener('click', function () { usar('trebol'); });
