@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuenta atrás cumpleaños</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE fiesta, cartel ilustrado
+   IDEA bosque que sigue la hora real y enciende una seta por cada día que llega
+   PICTURE setas crecientes, una por día hasta la fecha; tocarlas abre su detalle
+   COLOUR cielo según la hora (noche petróleo, alba, día, ocaso), rojo, crema, menta
+   TYPE Caprasimo + Figtree
+   LAYOUT título y cifras sobre cielo liso; setas a sangre en la mitad inferior */
+:root{color-scheme:dark;--sky:#072324;--low:#12504a;--ink:#fff4df;--soft:#b9dccb;--red:#ee4433;--mint:#9ff0c8;--far:#0f423e;--near:#0b3532}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#05191a;color:var(--ink);font:17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;background:linear-gradient(var(--sky) 42%,var(--low));display:flex;flex-direction:column}
+header{padding:clamp(24px,4.5vh,52px) 16px 0;text-align:center}
+h1{margin:0 0 10px;font:400 clamp(32px,6vw,52px)/1.05 Caprasimo,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:0;color:var(--soft);font-size:clamp(17px,2.4vw,20px)}
+#timer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(960px,100% - 24px);margin:clamp(20px,4vh,44px) auto 0;text-align:center}
+#timer b{font-variant-numeric:lining-nums;display:flex;justify-content:center;font:400 clamp(44px,14vw,124px)/1 Caprasimo,Georgia,serif}
+#timer b i{width:.66em;font-style:normal;text-align:center}
+#timer span{display:block;margin-top:6px;color:var(--soft);font-size:clamp(14px,2.2vw,18px)}
+#done{margin:clamp(20px,4vh,44px) 16px 0;text-align:center;font:400 clamp(44px,12vw,112px)/1 Caprasimo,Georgia,serif}
+#note{display:block;width:min(580px,100% - 32px);min-height:104px;margin:clamp(14px,2.6vh,28px) auto 0;padding:12px 18px;border:0;border-radius:14px;background:#04191ab8;color:inherit;font:inherit;text-align:center;text-wrap:pretty;cursor:pointer}
+@media(max-width:600px){#note{min-height:142px}}
+#note:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#note strong{display:block;color:var(--mint);font-weight:600;font-size:15px}
+#last{margin:clamp(10px,3vh,32px) 0 0;text-align:center;font:400 min(64vw,42vh)/.95 Caprasimo,Georgia,serif;font-variant-numeric:lining-nums}
+#days button{position:absolute;bottom:0;border:0;padding:0;background:none;cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
+#days button:focus-visible{outline:3px solid var(--mint);outline-offset:-3px}
+#play{display:block;min-height:46px;margin:14px auto 0;padding:0 22px;border:0;border-radius:23px;background:#c8281c;color:#fff;font:600 17px Figtree,system-ui,sans-serif;cursor:pointer}
+#play:focus-visible,#game :focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#play:active,#game button:active{transform:translateY(1px)}
+#game{position:fixed;inset:0;touch-action:manipulation;z-index:4;background:var(--sky);overflow:hidden;user-select:none;-webkit-user-select:none}
+#g-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#g-fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#g-left,#g-score{text-shadow:0 0 6px #04141c,0 1px 3px #04141c}
+#g-fxb{position:absolute;right:12px;top:64px;font-size:15px!important;padding:0 14px!important}
+#g-left{position:absolute;left:16px;top:20px;margin:0;font-size:15px;font-variant-numeric:tabular-nums}
+#g-score{position:absolute;left:0;right:0;top:56px;margin:0;text-align:center;font:400 clamp(56px,14vw,96px)/1 Caprasimo,Georgia,serif;pointer-events:none}
+#game button{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#c8281c;color:#fff;font:600 17px Figtree,system-ui,sans-serif;cursor:pointer}
+#game button.alt{background:#04191acc;box-shadow:inset 0 0 0 1px #fff4df88}
+#g-close{position:absolute;right:12px;top:10px}
+#g-hint,#g-over{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:min(380px,100% - 40px);padding:20px;border-radius:18px;background:#04191ae0;text-align:center}
+#g-hint{cursor:pointer;top:32%;touch-action:none}
+#g-hint strong{display:block;margin-bottom:6px;font:400 26px/1.1 Caprasimo,Georgia,serif}
+#g-warn{position:absolute;left:50%;top:calc(66px + clamp(56px,14vw,96px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:8px 16px;border-radius:16px;background:#04191ae0;box-shadow:inset 0 0 0 2px #c9a8ff;font-size:16px;text-align:center;pointer-events:none}
+#g-warn.low{top:auto;bottom:24px}
+#g-skip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;margin:0;padding:6px 16px;border-radius:16px;background:#04191ae0;font-size:15px;white-space:nowrap;pointer-events:none}
+#g-over h2{margin:0;font:400 40px/1.05 Caprasimo,Georgia,serif}
+#g-over p{margin:6px 0 16px}
+#g-over div{display:grid;gap:10px}
+#g-over{max-height:calc(100% - 24px);overflow:auto}
+#g-over:has(#g-rank:not([hidden])){top:50%}
+#g-rank{margin:0 0 16px;padding:12px 14px;border-radius:14px;background:#ffffff10;text-align:left}
+#g-rank h3{margin:0 0 6px;font:400 20px/1.1 Caprasimo,Georgia,serif;text-align:center}
+#rk-list{margin:0;padding:0;list-style:none;counter-reset:rk}
+#rk-list li{display:flex;justify-content:space-between;gap:12px;padding:5px 4px;border-bottom:1px solid #fff4df22;font-variant-numeric:tabular-nums;counter-increment:rk}
+#rk-list li span:first-child::before{content:counter(rk) ". ";opacity:.6}
+#rk-list li.yo{font-weight:600;color:#ffd27a}
+#rk-list li:last-child{border-bottom:0}
+#g-over #rk-who p{margin:10px 0 8px;text-align:center}
+#g-over #rk-names{grid-template-columns:1fr 1fr;gap:8px}
+#g-over #rk-msg{margin:8px 0 0;font-size:14px;text-align:center;opacity:.85}
+#g-over #rk-msg:empty{display:none}
+#game button.rk-link{display:block;min-height:36px;margin:4px auto 0;padding:0 12px;background:none;font-size:14px;font-weight:400;text-decoration:underline}
+.gn{animation:peek 9s ease-in-out infinite}
+@keyframes peek{0%,8%,72%,100%{transform:translateY(112px)}20%,60%{transform:translateY(0)}}
+.walk{animation:walk 36s linear infinite}
+@keyframes walk{from{transform:translateX(-60px)}to{transform:translateX(var(--to))}}
+.bob{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}
+.m{transform-box:fill-box;transform-origin:50% 100%}
+#fallback{margin:18px 16px 0;text-align:center}
+#fallback a{color:var(--mint)}
+#stage{position:fixed;inset:0;z-index:5;overflow:hidden;background:#0b0920;opacity:0;transition:opacity 5s ease}
+#stage.on{opacity:1}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#symglow,#sym{pointer-events:none;mix-blend-mode:screen}
+#symglow{opacity:.85}
+#stage.nogl{background:linear-gradient(120deg,#1a1450,#3a1d6e,#0f3a6b,#2b1758)}
+#stage.nogl #gl{opacity:0}
+#stage.idle{cursor:none}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:16px 12px 24px;transition:opacity .9s}
+#stage.idle #bar{opacity:0;pointer-events:none}
+#bar button,#bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #ffffff55;border-radius:22px;background:#0b0920cc;color:#fff;font:600 16px Figtree,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#bar button[aria-pressed=true]{background:#fff;color:#0b0920}
+#bar :focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+[hidden]{display:none!important}
+/* Fondo que degenera hacia la fecha (degenera.js) */
+main{position:relative;isolation:isolate}
+#cielo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+main>:not(#bg):not(#cielo){position:relative;z-index:1}
+#fase{display:inline-block;margin:8px 12px 0;padding:2px 12px;border-radius:12px;background:#04191aa8;font-size:14px}
+.dg #timer b,.dg #timer span,.dg header p{text-shadow:0 0 10px #04141c,0 1px 3px #04141c}
+.dg #scene{filter:saturate(calc(1 + var(--flow,0) * .7)) hue-rotate(calc(var(--hue,0deg) * .5))}
+.dg-br #scene{animation:breathe 7s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes breathe{50%{transform:scale(calc(1 + var(--br,0) * .012),calc(1 + var(--br,0) * .03)) skewX(calc(var(--flow,0) * 1.5deg))}}
+.dg-melt #timer b i{display:inline-block;animation:melt 6s ease-in-out infinite;transform-origin:50% 0}
+.dg-melt #timer b i:nth-child(2){animation-delay:-3s}
+.dg-melt #timer div:nth-child(2n) b i{animation-duration:7.5s}
+@keyframes melt{50%{transform:skewX(calc(var(--melt,0) * -8deg)) scaleY(calc(1 + var(--melt,0) * .1)) translateY(calc(var(--melt,0) * 4px))}}
+.fig{position:relative;flex:1;min-height:230px;margin-top:clamp(12px,3vh,32px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig text{font:600 15px Figtree,system-ui,sans-serif;text-anchor:middle}
+.spore{animation:up 7s linear infinite}
+@keyframes up{from{transform:translateY(0);opacity:0}25%{opacity:.8}to{transform:translateY(-120px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.spore{animation:none;opacity:.6}.gn,.bob{animation:none}.walk{animation:none;transform:translateX(20px)}}
+</style>
+</head>
+<body>
+<main>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <svg id="cielo" aria-hidden="true"></svg>
+  <header>
+    <h1 hidden>Se acabó la espera</h1>
+    <p id="when">Lunes 7 de diciembre, a las 22:00</p>
+    <p id="fase"></p>
+  </header>
+  <div id="timer" role="timer" aria-label="Tiempo restante">
+    <div><b id="d">--</b><span id="dl">días</span></div>
+    <div><b id="h">--</b><span id="hl">horas</span></div>
+    <div><b id="m">--</b><span id="ml">minutos</span></div>
+    <div><b id="s">--</b><span id="sl">segundos</span></div>
+  </div>
+  <button id="note" type="button"></button>
+  <button id="play" type="button" disabled>Jugar a saltar setas</button>
+  <div id="last" aria-hidden="true" hidden></div>
+  <div id="done" hidden>¡Ya es la hora!</div>
+  <p id="fallback" hidden><a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir los visuales de Deriva</a></p>
+  <div class="fig"><svg id="scene" role="img" aria-label="Bosque con una seta por cada día que falta; se encienden las de los días que ya han llegado"></svg><div id="days"></div><div id="cabana"></div></div>
+</main>
+<div id="game" role="dialog" aria-label="Juego: saltar de seta en seta" hidden>
+  <canvas id="g-fx" aria-hidden="true"></canvas>
+  <canvas id="g-canvas" tabindex="0" aria-label="Zona de juego: toca, o pulsa espacio, para saltar"></canvas>
+  <p id="g-left"></p>
+  <p id="g-score" aria-live="off">0</p>
+  <p id="g-warn" role="status" hidden></p>
+  <button id="g-close" class="alt" type="button">Salir</button>
+  <button id="g-fxb" class="alt" type="button" aria-pressed="true">Visuales: sí</button>
+  <p id="g-skip" hidden>Toca para omitir</p>
+  <div id="g-hint"><strong>Salta de seta en seta</strong>Toca para saltar. En el aire tienes un segundo impulso.</div>
+  <div id="g-over" hidden>
+    <h2 id="g-title"></h2>
+    <p id="g-best"></p>
+    <section id="g-rank" hidden aria-label="Ranking de los cuatro">
+      <h3>Ranking</h3>
+      <ol id="rk-list"></ol>
+      <div id="rk-who" hidden><p>¿Quién eres? Solo se pregunta una vez.</p><div id="rk-names"></div></div>
+      <p id="rk-msg" role="status"></p>
+      <button id="rk-change" class="rk-link" type="button" hidden>No soy yo</button>
+    </section>
+    <div>
+      <button id="g-again" type="button">Otra vez</button>
+      <button id="g-copy" class="alt" type="button">Copiar resultado</button>
+      <button id="g-exit" class="alt" type="button">Volver a la cuenta atrás</button>
+    </div>
+  </div>
+</div>
+<div id="stage" hidden>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="symglow" aria-hidden="true"></canvas>
+  <canvas id="sym" aria-hidden="true"></canvas>
+  <nav id="bar" aria-label="Controles de los visuales">
+    <button id="b-fs" type="button">Pantalla completa</button>
+    <button id="b-calm" type="button" aria-pressed="false">Calma</button>
+    <button id="b-ref" type="button" aria-pressed="false">Refugio</button>
+    <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
+  </nav>
+</div>
+<script defer src="deriva/util.js"></script>
+<script defer src="deriva/shaders.js"></script>
+<script defer src="deriva/renderer.js"></script>
+<script defer src="deriva/director.js"></script>
+<script defer src="deriva/audio.js"></script>
+<script defer src="deriva/symbols-lib.js"></script>
+<script defer src="deriva/symbols.js"></script>
+<script defer src="visuales.js"></script>
+<script defer src="degenera.js"></script>
+<script defer src="cosas.js"></script>
+<script defer src="cabana.js"></script>
+<script defer src="ranking.js"></script>
+<script defer src="juego.js"></script>
+<script>
+{
+  /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */
+  const FECHA = '2026-12-07T22:00:00+01:00';
+  const PRIMER_DIA = '2026-12-03T00:00:00+01:00';
+  // Frases [etiqueta, texto], salen al azar. Hasta 125 caracteres.
+  const FRASES = [
+    ['Consejo de evolución', 'La teoría del «mono drogado» dice que las setas avivaron la imaginación de nuestros ancestros. Es pura especulación.'],
+    ['Sistema', 'Dani lleva diez minutos mirando el reloj de arena, a la espera de que cargue la partida.'],
+    ['Neurociencia', 'La psilocibina no crea autopistas por arte de magia: en ratones abre semanas de plasticidad. En humanos, está por ver.'],
+    ['Aviso de grupo', 'Kerry intenta adivinar qué rama neuronal se le ha encendido al pestañear dos veces.'],
+    ['Estadísticas de objeto', 'Potencia: variable. No hay equivalencia exacta entre setas secas y trufas frescas: cambia con la especie y el lote.'],
+    ['Estado del jugador', 'Mikel afirma que puede calcular la hora exacta contando los parpadeos de una lámpara.'],
+    ['Mecánica principal', 'A menudo el obstáculo no es la intensidad, sino resistirse: suelta el volante y deja que pase la ola.'],
+    ['Carga de entorno', 'Rodrigo sospecha que el reloj va más lento en los últimos días de la cuenta atrás.'],
+    ['Audio', 'En los momentos intensos, mejor música instrumental: sin letra no impone una historia y deja sitio a la mente.']
+  ];
+  const FINAL = hora => `Nos vemos a las ${hora}.`;
+  /* ===== fin de los ajustes ===== */
+
+  const $ = id => document.getElementById(id);
+  const svg = $('scene');
+  const DAY = 864e5, TZ = 'Europe/Madrid', CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const REAL = Date.parse(FECHA), DAY0 = Date.parse(PRIMER_DIA);
+  const N = Math.max(1, Math.min(7, Math.floor((REAL - DAY0) / DAY) + 1));
+  const fmt = (t, o) => new Intl.DateTimeFormat('es-ES', { timeZone: TZ, ...o }).format(t);
+  const dayAt = i => DAY0 + i * DAY + DAY / 2;
+  const weekday = i => fmt(dayAt(i), { weekday: 'long' });
+  const HORA = fmt(REAL, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const cap1 = t => t[0].toUpperCase() + t.slice(1);
+  $('when').textContent = `${cap1(fmt(REAL, { weekday: 'long' }))} ${fmt(REAL, { day: 'numeric' })} de ${fmt(REAL, { month: 'long' })}, a las ${HORA}`;
+
+  let END = REAL;
+  // Con #prueba al final del enlace, la cuenta atrás dura 15 s para ver el final.
+  const readHash = () => { END = location.hash === '#prueba' ? Date.now() + 15000 : REAL; };
+  readHash();
+
+  const openDays = () => Math.max(1, Math.min(N, Math.floor((Date.now() - DAY0) / DAY) + 1));
+  const litCount = () => Date.now() >= END - 10000 ? N : openDays();
+
+  /* Frases al azar, cada 10 s o al tocar el panel: no se repite ninguna hasta que han salido todas */
+  let bag = [], lastText = '', nextAt = 0;
+  const say = (head, text) => {
+    const h = document.createElement('strong');
+    h.textContent = head;
+    $('note').replaceChildren(h, text);
+    nextAt = Date.now() + 10000;
+  };
+  const nextNote = () => {
+    if (!bag.length) {
+      bag = [...FRASES];
+      if (openDays() === N) bag.push(['Hoy es el día', FINAL(HORA)]);
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      if (bag.length > 1 && bag[bag.length - 1][1] === lastText) bag.unshift(bag.pop());
+    }
+    const [head, text] = bag.pop();
+    lastText = text;
+    say(head, text);
+  };
+  const tapDay = i => i < openDays() ? nextNote() : say(cap1(weekday(i)), `Esta seta se enciende el ${weekday(i)}.`);
+  $('note').addEventListener('click', nextNote);
+  $('days').innerHTML = Array.from({ length: N }, () => '<button type="button"></button>').join('');
+  const btns = [...$('days').children];
+  btns.forEach((b, i) => b.addEventListener('click', () => tapDay(i)));
+  const labelDays = () => btns.forEach((b, i) => b.setAttribute('aria-label', cap1(weekday(i)) + (i < openDays() ? ': ver un mensaje al azar' : ': todavía cerrado')));
+
+  /* Cielo según la hora de quien mira: [hora, cielo alto, horizonte, árboles lejanos, árboles cercanos] */
+  const SKY = [
+    [0, '#072324', '#12504a', '#0f423e', '#0b3532'],
+    [7, '#072324', '#12504a', '#0f423e', '#0b3532'],
+    [8.4, '#2b3f5e', '#d88a68', '#6b5a5c', '#3d4448'],
+    [10, '#155a70', '#4aa39b', '#2a7a72', '#1b5c56'],
+    [16.5, '#155a70', '#4aa39b', '#2a7a72', '#1b5c56'],
+    [18, '#2c2f4f', '#c9603f', '#6a4046', '#3c2f38'],
+    [19.5, '#072324', '#12504a', '#0f423e', '#0b3532'],
+    [24, '#072324', '#12504a', '#0f423e', '#0b3532']
+  ];
+  const hex = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16));
+  const hourNow = () => { const d = new Date(Date.now()); return d.getHours() + d.getMinutes() / 60; };
+  const paintSky = () => {
+    const h = hourNow(), j = SKY.findIndex(k => k[0] > h), a = SKY[j - 1], b = SKY[j], u = (h - a[0]) / (b[0] - a[0]);
+    ['--sky', '--low', '--far', '--near'].forEach((v, i) => {
+      const p = hex(a[i + 1]), q = hex(b[i + 1]);
+      document.documentElement.style.setProperty(v, `rgb(${p.map((x, k) => Math.round(x + (q[k] - x) * u)).join(' ')})`);
+    });
+  };
+  // Sol de 8 a 18 y luna de 19 a 7: cruzan la escena de izquierda a derecha.
+  const orb = (W, H) => {
+    const h = hourNow(), sun = h >= 8 && h <= 18, moon = h >= 19 || h <= 7;
+    if (!sun && !moon) return '';
+    const u = sun ? (h - 8) / 10 : ((h + 5) % 24) / 12, rad = Math.min(38, W * .075);
+    const x = W * (.1 + .8 * u), y = Math.max(rad * 1.5 + 4, H * (.42 - .34 * Math.sin(Math.PI * u)));
+    return sun ? `<circle cx="${x}" cy="${y}" r="${rad * 1.5}" fill="#ffe3a0" opacity=".22"/><circle cx="${x}" cy="${y}" r="${rad}" fill="#ffd97a"/>`
+      : `<mask id="mo"><circle cx="${x}" cy="${y}" r="${rad}" fill="#fff"/><circle cx="${x + rad * .5}" cy="${y - rad * .22}" r="${rad * .86}" fill="#000"/></mask><circle cx="${x}" cy="${y}" r="${rad}" fill="#f3ecd2" mask="url(#mo)"/>`;
+  };
+
+  /* Enanito en unidades propias: pies en (0,0), punta del gorro en y = -100. Lo usan la escena y el juego. */
+  const disc = (x, y, q) => `M${x - q},${y}a${q},${q} 0 1 0 ${2 * q},0a${q},${q} 0 1 0 ${-2 * q},0Z`;
+  window.GNOME = (hat, coat) => [
+    ['M-19,0Q-20,-10 -10,-11L-2,-11L-2,0Z M19,0Q20,-10 10,-11L3,-11L3,0Z', '#3a2a20'],
+    [disc(-21, -30, 5) + disc(21, -30, 5), '#f3c9a0'],
+    ['M-20,-8Q-24,-42 0,-48Q24,-42 20,-8Z', coat],
+    ['M-20.5,-20L20.5,-20L20.3,-13L-20.3,-13Z', '#3a2a20'],
+    ['M-5,-21L5,-21L5,-12L-5,-12Z', '#f5d67a'],
+    [disc(1, -52, 15), '#f3c9a0'],
+    ['M-15,-54Q-18,-30 2,-20Q21,-30 17,-54Q10,-45 2,-46Q-7,-45 -15,-54Z', '#fff4df'],
+    [disc(3, -50, 5), '#e08f70'],
+    [disc(-4, -57, 1.9) + disc(9, -57, 1.9), '#2a1a16'],
+    ['M-19,-58Q1,-67 21,-58Q15,-80 -4,-100Q-12,-84 -19,-58Z', hat],
+    ['M-19,-58Q1,-67 21,-58L20,-63Q1,-72 -18,-63Z', '#ffffff55']
+  ];
+  const HATS = [['#f2b632', '#2f6fb5'], ['#4aa3d8', '#b5483f'], ['#8fcf7a', '#6a4a8c'], ['#f08a5d', '#2c7a6b'], ['#e7d9f5', '#a33b52'], ['#f2b632', '#3c6e47'], ['#4aa3d8', '#8a5a2b']];
+  const gnome = k => window.GNOME(...HATS[k % HATS.length]).map(q => `<path d="${q[0]}" fill="${q[1]}"/>`).join('');
+
+  const mushroom = (x, y, w, H, lit, k) => {
+    // h: unidad de altura del sombrero; H: altura total, con el pie alargado si sobra espacio
+    const h = w / .92, top = y - H, cy = top + h * .54, sw = h * .13;
+    const cap = `M${x - w / 2},${cy} C${x - w / 2},${cy - h * .36} ${x - w * .3},${top} ${x},${top} C${x + w * .3},${top} ${x + w / 2},${cy - h * .36} ${x + w / 2},${cy} Q${x},${cy + h * .13} ${x - w / 2},${cy}Z`;
+    const spots = [[-.3, .2, .055], [-.1, .42, .075], [.15, .25, .06], [.3, .1, .05], [-.06, .12, .045], [.12, .46, .035], [-.4, .05, .04]];
+    const c = lit ? ['#ee4433', '#b92a2a', '#fff4df', '#ffe9c9', '#d9b893'] : ['#5b3a3d', '#472d33', '#9d948a', '#8d9389', '#6c776f'];
+    return (lit ? `<circle cx="${x}" cy="${cy}" r="${Math.min(h * .95, cy)}" fill="url(#glow)"/>` : '') + '<g class="m">' +
+      `<path d="M${x - sw * .8},${cy} C${x - sw * .7},${y - h * .2} ${x - sw * 1.3},${y - h * .1} ${x - sw * 1.3},${y} Q${x},${y + h * .06} ${x + sw * 1.3},${y} C${x + sw * 1.3},${y - h * .1} ${x + sw * .7},${y - h * .2} ${x + sw * .8},${cy}Z" fill="${c[3]}"/>` +
+      `<path d="M${x + sw * .2},${cy} C${x + sw * .2},${y - h * .2} ${x + sw * .5},${y - h * .1} ${x + sw * .4},${y + h * .025} Q${x + sw},${y + h * .02} ${x + sw * 1.3},${y} C${x + sw * 1.3},${y - h * .1} ${x + sw * .7},${y - h * .2} ${x + sw * .8},${cy}Z" fill="${c[4]}"/>` +
+      `<clipPath id="c${k}"><path d="${cap}"/></clipPath><path d="${cap}" fill="${c[1]}"/>` +
+      `<g clip-path="url(#c${k})"><ellipse cx="${x - w * .1}" cy="${cy - h * .22}" rx="${w * .5}" ry="${h * .33}" fill="${c[0]}"/>` +
+      spots.map(p => `<ellipse cx="${x + p[0] * w}" cy="${cy - p[1] * h}" rx="${p[2] * w * 1.15}" ry="${p[2] * h}" fill="${c[2]}"/>`).join('') + `</g></g>`;
+  };
+
+  const draw = () => {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    let seed = 11;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const ground = H - 64, lit = litCount();
+    const firs = (base, hh, col, step) => {
+      let o = '';
+      for (let x = -20; x < W + 40; x += step * (.6 + rnd() * .7)) {
+        const t = hh * (.6 + rnd() * .5), r = t * .26;
+        o += `<path d="M${x},${base - t} Q${x + r * .35},${base - t * .45} ${x + r},${base - t * .2} V${base + 8} H${x - r} V${base - t * .2} Q${x - r * .35},${base - t * .45} ${x},${base - t}Z" fill="${col}"/>`;
+      }
+      return o;
+    };
+    const span = Math.min(W - 24, 1000), x0 = (W - span) / 2;
+    // Anchos relativos crecientes, de modo que los sombreros no se solapen
+    const rel = Array.from({ length: N }, (_, i) => N < 2 ? 1.3 : .62 + .68 * (i / (N - 1)) ** 1.35), sum = Math.max(3.4, rel.reduce((a, b) => a + b, 0)), big = rel[N - 1];
+    const acc0 = span * (sum - rel.reduce((a, b) => a + b, 0)) / sum / 2;
+    const k = Math.min(1, (H - 90) / (span * big / sum * 1.06));
+    let acc = acc0, caps = '', labels = '', folk = '';
+    const info = [];
+    const gs = Math.max(.5, Math.min(.74, span / 1300));
+    rel.forEach((r, i) => {
+      const cw = span * r / sum, x = x0 + acc + cw / 2, w = cw * .97 * k;
+      const full = (H - 90) * (.5 + .5 * r / big) * (r / big), h = Math.min(Math.max(w * 1.05, full), w * 2);
+      acc += cw;
+      // Un enanito por cada día que ha llegado: asoma del suelo a la derecha del pie de su seta
+      if (i < lit) folk += `<g transform="translate(${Math.min(W - 16, x + cw * .36)},${ground + 2}) scale(${gs})"><g class="gn" style="animation-delay:${-(i * 3.7 + 2.5) % 9}s">${gnome(i)}</g></g>`;
+      caps += mushroom(x, ground + 4, w, h, i < lit, i);
+      { const hh = w / .92, top = ground + 4 - h; info.push({ x, w, y: ground + 4, top, cy: top + hh * .54, sw: hh * .13 }); }
+      labels += `<text x="${x}" y="${ground + 38}" fill="${i < lit ? '#fff4df' : '#93b5a6'}">${fmt(dayAt(i), { weekday: 'short' })}</text>`;
+      btns[i].style.cssText = `left:${x - cw / 2}px;width:${cw}px;height:${Math.max(64, H - ground + h)}px`;
+    });
+    let grass = '', spores = '';
+    for (let x = 0; x < W; x += 9) {
+      const t = 6 + rnd() * 12;
+      grass += `<path d="M${x},${ground + 8} Q${x + 2},${ground - t * .4} ${x + 5 * (rnd() - .3)},${ground - t} Q${x + 5},${ground - t * .3} ${x + 5},${ground + 8}Z"/>`;
+    }
+    for (let i = 0; i < 16; i++)
+      spores += `<circle class="spore" style="animation-delay:${(-rnd() * 7).toFixed(2)}s" cx="${x0 + rnd() * span}" cy="${ground - 20 - rnd() * H * .3}" r="${1.4 + rnd() * 1.8}"/>`;
+    svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#9ff0c8" stop-opacity=".5"/><stop offset="1" stop-color="#9ff0c8" stop-opacity="0"/></radialGradient></defs>` +
+      orb(W, H) + firs(ground, Math.min(H * .6, 260), 'var(--far)', 46) + firs(ground, Math.min(H * .38, 170), 'var(--near)', 34) +
+      (window.Cabana ? window.Cabana.scene({ W, H, ground, caps: info }) : '') +
+      folk + `<rect y="${ground}" width="${W}" height="${H - ground}" fill="#05191a"/>` +
+      caps + `<g class="walk" style="--to:${W + 60}px;animation-delay:-9s"><g transform="translate(0,${ground + 10}) scale(${gs * 1.1})"><g class="bob">${gnome(4)}</g></g></g><g fill="#05191a">${grass}</g><g fill="#9ff0c8">${spores}</g>` +
+      (window.Cosas ? window.Cosas.suelo({ W, H, ground, caps: info }) : '') + labels;
+    if (window.Cabana) window.Cabana.botones();
+  };
+
+  const put = (id, n, one, many) => {
+    const t = String(n).padStart(2, '0');
+    if ($(id).dataset.v !== t) {
+      $(id).dataset.v = t;
+      $(id).innerHTML = [...t].map(c => `<i>${c}</i>`).join('');
+      $(id + 'l').textContent = n === 1 ? one : many;
+    }
+  };
+
+  let cabana = false, shown = litCount(), opened = openDays(), begin = 0, sawCount = false, started = false, lastNum = 0, skyAt = -1, orbAt = 0;
+  const pulse = () => {
+    if (CALM) return;
+    const beat = k => [{ transform: 'scale(1)' }, { transform: `scale(${k})` }, { transform: 'scale(1)' }];
+    document.querySelectorAll('.m').forEach(m => m.animate(beat(1.06), { duration: 700, easing: 'ease-out' }));
+    $('last').animate(beat(1.04), { duration: 700, easing: 'ease-out' });
+  };
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((END - Date.now()) / 1000));
+    put('d', Math.floor(left / 86400), 'día', 'días');
+    put('h', Math.floor(left / 3600) % 24, 'hora', 'horas');
+    put('m', Math.floor(left / 60) % 60, 'minuto', 'minutos');
+    put('s', left % 60, 'segundo', 'segundos');
+    const final = left > 0 && left <= 10;
+    $('timer').hidden = $('note').hidden = left === 0 || final;
+    $('days').hidden = $('play').hidden = left <= 10;
+    if (left <= 10 && window.closeGame) window.closeGame();
+    $('g-left').textContent = `Faltan ${Math.floor(left / 86400)} d ${[Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60].map(v => String(v).padStart(2, '0')).join(':')}`;
+    document.querySelector('header').hidden = final;
+    $('last').hidden = !final;
+    if (final && left !== lastNum) { lastNum = left; $('last').textContent = left; pulse(); }
+    if (left > 10 && Date.now() > nextAt && !document.hidden && $('game').hidden) nextNote();
+    if (openDays() !== opened) { opened = openDays(); labelDays(); bag = []; nextNote(); }
+    const minute = Math.floor(Date.now() / 6e4);
+    if (minute !== skyAt) { skyAt = minute; paintSky(); if (Math.abs(minute - orbAt) >= 5) { orbAt = minute; draw(); } }
+    $('done').hidden = left > 0;
+    document.querySelector('h1').hidden = left > 0;
+    if (left) { sawCount = true; begin = 0; }
+    else if (!started) {
+      // En directo se deja ver el aviso 6 s; si se abre más tarde, 2,5 s.
+      begin = begin || performance.now() + (sawCount ? 6000 : 2500);
+      const late = performance.now() - begin;
+      if (late >= 0 && window.startVisuals) {
+        started = true;
+        try { window.startVisuals(); } catch (e) { console.warn(e); $('stage').hidden = true; $('fallback').hidden = false; }
+      } else if (late > 8000) $('fallback').hidden = false;
+    }
+    if (litCount() !== shown) { shown = litCount(); draw(); }
+    const avance = (Date.now() - DAY0) / (END - DAY0);
+    if (window.Degenera) window.Degenera.nivel(avance);
+    if (window.Cosas && window.Cosas.paso(avance, DAY0, END)) draw();
+    if (window.Cabana && !cabana) { cabana = true; window.Cabana.fecha(`el ${weekday(N - 1)} a las ${HORA}`); draw(); }
+  };
+
+  labelDays();
+  nextNote();
+  const ro = new ResizeObserver(draw);
+  ro.observe(svg);
+  addEventListener('hashchange', () => { if (!started) { readHash(); tick(); } });
+  tick();
+  setInterval(tick, 250);
+}
+</script>
+</body>
+</html>
