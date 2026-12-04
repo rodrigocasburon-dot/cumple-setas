@@ -601,8 +601,14 @@
   var skin = '';
   try { skin = localStorage.getItem('setas.gnomo') || ''; } catch (e) { /* opcional */ }
   if (SKINS.indexOf(skin) < 0) skin = '';
+  // Polilla y escarabajo propios: solo los gnomos que ya los tienen dibujados; el resto usa los clásicos
+  var BICHOS = { alas: 'polilla-alas', plegada: 'polilla-plegada', esc1: 'escarabajo-1', esc2: 'escarabajo-2' }, CON_BICHOS = ['a'];
   SKINS.forEach(function (id) {
-    Object.keys(POSES).forEach(function (k) {
+    var P = {}, k;
+    for (k in POSES) P[k] = POSES[k];
+    if (CON_BICHOS.indexOf(id) >= 0) for (k in BICHOS) P[k] = BICHOS[k];
+    Object.keys(P).forEach(function (k) {
+      var POSES = P;
       var o = SPR[k], im = new Image(); im.decoding = 'async'; im.src = 'img/gnomo-' + id + '-' + POSES[k] + '.webp';
       SPR[id + ':' + k] = { im: im, ax: o.ax, ay: o.ay, k: o.k };
     });
