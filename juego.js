@@ -401,16 +401,17 @@
   /* Sprites dibujados a mano (img/). Todos exportados a la misma escala: 0.28 deja al gnomo de pie
      en unos 70 px. Ancla: [x, y] del punto que se coloca en la posición del gnomo, en píxeles del sprite. */
   var SPR = {}, SK = 0.28;
-  [['pie', 0.5, 1], ['salto', 0.5, 1], ['cae', 0.5, 0.62], ['mareado', 0.5, 0.97], ['alas', 0.55, 0.62], ['plegada', 0.55, 0.55]].forEach(function (d) {
-    var im = new Image(); im.decoding = 'async';
-    im.src = 'img/' + (d[0] === 'alas' || d[0] === 'plegada' ? 'polilla-' : 'gnomo-') + d[0] + '.webp';
-    SPR[d[0]] = { im: im, ax: d[1], ay: d[2] };
+  [['pie', 'gnomo-pie', 0.5, 1], ['salto', 'gnomo-salto', 0.5, 1], ['cae', 'gnomo-cae', 0.5, 0.62], ['mareado', 'gnomo-mareado', 0.5, 0.97],
+   ['alas', 'polilla-alas', 0.55, 0.62], ['plegada', 'polilla-plegada', 0.55, 0.55],
+   ['esc1', 'escarabajo-1', 0.5, 0.97, 0.5], ['esc2', 'escarabajo-2', 0.5, 0.97, 0.5]].forEach(function (d) {
+    var im = new Image(); im.decoding = 'async'; im.src = 'img/' + d[1] + '.webp';
+    SPR[d[0]] = { im: im, ax: d[2], ay: d[3], k: d[4] || SK };
   });
   // Pinta un sprite con su ancla en (x, y); si aún no ha cargado, devuelve false
   function sprite(name, x, y, rot, sx, sy) {
     var s = SPR[name], im = s && s.im;
     if (!im || !im.complete || !im.naturalWidth) return false;
-    var w = im.naturalWidth * SK, h = im.naturalHeight * SK;
+    var w = im.naturalWidth * s.k, h = im.naturalHeight * s.k;
     ctx.save();
     ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(sx || 1, sy || 1);
     if (trip > 0.05) { ctx.shadowColor = 'rgba(4,20,24,' + Math.min(0.9, trip * 1.4).toFixed(2) + ')'; ctx.shadowBlur = 6; }
@@ -600,7 +601,12 @@
     }
     var st = L.on || L.dead ? 1 : 1 + Math.min(0.14, Math.abs(L.vy) / 4000);
     var sq = L.on && L.on.sq > 0 ? 1 - 0.18 * Math.sin(L.on.sq * Math.PI) : 1;
-    if (L.mode === 'grav') { beetle(GX, base - L.y + 2, L.gdir > 0 && !L.on); return; }
+    if (L.mode === 'grav') {
+      // Dos fotogramas que se alternan al andar; en el techo, boca abajo
+      var up = L.gdir > 0 && !L.on, fr = (L.on || L.grip) && Math.floor(L.px / 22) % 2 ? 'esc2' : 'esc1';
+      if (sprite(fr, GX, base - L.y + 2, 0, 1, up ? -1 : 1)) return;
+      beetle(GX, base - L.y + 2, up); return;
+    }
     if (L.dead && sprite('mareado', GX, base - L.y + 4, 0, 1, 1)) return;
     if (L.mode === 'vuelo' && !L.on) {
       var tilt = Math.max(-0.45, Math.min(0.5, -L.vy / 1400));
