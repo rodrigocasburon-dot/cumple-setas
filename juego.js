@@ -602,7 +602,7 @@
   try { skin = localStorage.getItem('setas.gnomo') || ''; } catch (e) { /* opcional */ }
   if (SKINS.indexOf(skin) < 0) skin = '';
   // Polilla y escarabajo propios: solo los gnomos que ya los tienen dibujados; el resto usa los clásicos
-  var BICHOS = { alas: 'polilla-alas', plegada: 'polilla-plegada', esc1: 'escarabajo-1', esc2: 'escarabajo-2' }, CON_BICHOS = ['a'];
+  var BICHOS = { alas: 'polilla-alas', plegada: 'polilla-plegada', esc1: 'escarabajo-1', esc2: 'escarabajo-2' }, CON_BICHOS = ['a', 'b', 'c'];
   SKINS.forEach(function (id) {
     var P = {}, k;
     for (k in POSES) P[k] = POSES[k];
