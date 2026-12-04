@@ -54,8 +54,9 @@
       if (base - 100 * k < 6) { k = Math.max(0.5, (base - 6) / 100); half = 62 * k; }
       wins = VENT.map(function (wx) { return { x: x + wx * k, y: base + VY * k, w: VW * k, h: VH * k }; });
       var R = half * 1.9;
-      return '<path d="M' + f1(x - R * 1.6) + ',' + f1(e.ground + 8) + 'C' + f1(x - R) + ',' + f1(base + 4) + ' ' + f1(x - half) + ',' + f1(base) + ' ' + f1(x) + ',' + f1(base) +
-        'C' + f1(x + half) + ',' + f1(base) + ' ' + f1(x + R) + ',' + f1(base + 4) + ' ' + f1(x + R * 1.6) + ',' + f1(e.ground + 8) + 'Z" fill="var(--near)"/>' +
+      // Loma dibujada a mano (img/loma.webp, 900×145): la meseta queda a un 11 % de su alto, bajo la cabaña
+      var lh = (e.ground + 8 - base) / 0.89;
+      return '<image class="bosque" href="img/loma.webp" x="' + f1(x - R * 1.6) + '" y="' + f1(base - lh * 0.11) + '" width="' + f1(R * 3.2) + '" height="' + f1(lh) + '" preserveAspectRatio="none"/>' +
         '<ellipse cx="' + f1(x) + '" cy="' + f1(base - 40 * k) + '" rx="' + f1(80 * k) + '" ry="' + f1(60 * k) + '" fill="#ffd97a" opacity=".12"/>' +
         (house = '<g transform="translate(' + f1(x) + ',' + f1(base) + ') scale(' + f1(k * 100) / 100 + ')">' + cabin() + '</g>', '');
     },

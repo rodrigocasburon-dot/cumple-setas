@@ -176,19 +176,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261204c"></script>
-<script defer src="deriva/shaders.js?v=20261204c"></script>
-<script defer src="deriva/renderer.js?v=20261204c"></script>
-<script defer src="deriva/director.js?v=20261204c"></script>
-<script defer src="deriva/audio.js?v=20261204c"></script>
-<script defer src="deriva/symbols-lib.js?v=20261204c"></script>
-<script defer src="deriva/symbols.js?v=20261204c"></script>
-<script defer src="visuales.js?v=20261204c"></script>
-<script defer src="degenera.js?v=20261204c"></script>
-<script defer src="cosas.js?v=20261204c"></script>
-<script defer src="cabana.js?v=20261204c"></script>
-<script defer src="ranking.js?v=20261204c"></script>
-<script defer src="juego.js?v=20261204c"></script>
+<script defer src="deriva/util.js?v=20261204d"></script>
+<script defer src="deriva/shaders.js?v=20261204d"></script>
+<script defer src="deriva/renderer.js?v=20261204d"></script>
+<script defer src="deriva/director.js?v=20261204d"></script>
+<script defer src="deriva/audio.js?v=20261204d"></script>
+<script defer src="deriva/symbols-lib.js?v=20261204d"></script>
+<script defer src="deriva/symbols.js?v=20261204d"></script>
+<script defer src="visuales.js?v=20261204d"></script>
+<script defer src="degenera.js?v=20261204d"></script>
+<script defer src="cosas.js?v=20261204d"></script>
+<script defer src="cabana.js?v=20261204d"></script>
+<script defer src="ranking.js?v=20261204d"></script>
+<script defer src="juego.js?v=20261204d"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */
@@ -358,17 +358,15 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
       btns[i].style.cssText = `left:${x - cw / 2}px;width:${cw}px;height:${Math.max(64, H - ground + h)}px`;
     });
     let grass = '', spores = '';
-    for (let x = 0; x < W; x += 9) {
-      const t = 6 + rnd() * 12;
-      grass += `<path d="M${x},${ground + 8} Q${x + 2},${ground - t * .4} ${x + 5 * (rnd() - .3)},${ground - t} Q${x + 5},${ground - t * .3} ${x + 5},${ground + 8}Z"/>`;
-    }
+    // Césped dibujado a mano (img/cesped.webp, 1200×137), repetido a lo ancho sobre el borde del suelo
+    { const gh = 26, gw = gh * 1200 / 137; for (let x = -gw * .4; x < W; x += gw) grass += `<image href="img/cesped.webp" x="${x.toFixed(1)}" y="${ground + 7 - gh}" width="${(gw + .5).toFixed(1)}" height="${gh}" preserveAspectRatio="none"/>`; }
     for (let i = 0; i < 16; i++)
       spores += `<circle class="spore" style="animation-delay:${(-rnd() * 7).toFixed(2)}s" cx="${x0 + rnd() * span}" cy="${ground - 20 - rnd() * H * .3}" r="${1.4 + rnd() * 1.8}"/>`;
     svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#9ff0c8" stop-opacity=".5"/><stop offset="1" stop-color="#9ff0c8" stop-opacity="0"/></radialGradient></defs>` +
       orb(W, H) + `<g class="bosque">${firs(ground - 6, Math.min(H * .75, 320), 'bosque-lejos', 1600 / 216, .3) + firs(ground + 4, Math.min(H * .48, 210), 'bosque-cerca', 1600 / 223, .65)}</g>` +
       (window.Cabana ? window.Cabana.scene({ W, H, ground, caps: info }) : '') +
       folk + `<rect y="${ground}" width="${W}" height="${H - ground}" fill="#05191a"/>` +
-      caps + `<g class="walk" style="--to:${W + 60}px;animation-delay:-9s"><g transform="translate(0,${ground + 10}) scale(${gs * 1.1})">${window.GNOMO_ANDA}</g></g><g fill="#05191a">${grass}</g><g fill="#9ff0c8">${spores}</g>` +
+      caps + `<g class="walk" style="--to:${W + 60}px;animation-delay:-9s"><g transform="translate(0,${ground + 10}) scale(${gs * 1.1})">${window.GNOMO_ANDA}</g></g><g class="bosque">${grass}</g><g fill="#9ff0c8">${spores}</g>` +
       (window.Cosas ? window.Cosas.suelo({ W, H, ground, caps: info }) : '') + labels;
     if (window.Cabana) window.Cabana.botones();
   };
