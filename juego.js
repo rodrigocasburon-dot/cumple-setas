@@ -1,10 +1,16 @@
 /* Minijuego: un enanito salta de seta en seta. Un toque salta; en el aire queda un segundo impulso.
    Algunas setas lo transforman durante un tramo: en polilla (vuela, cada toque aletea) o en
-   escarabajo (corre por el suelo y el techo, cada toque cambia de lado). */
+   escarabajo (corre por el suelo y el techo, cada toque cambia de lado) o en gnomo del bejín (flota y,
+   con cada toque, se teletransporta a la altura del cursor que sube y baja delante de él).
+   Cada transformación tiene su especie de seta, sin iconos: hay que aprendérselas.
+   Bonificadores en sitios arriesgados: caracol (todo va más lento) y trébol de oro (sprint invencible);
+   se guardan en la bolsa para usarlos cuando quieras, en esta partida o en otra. */
 (function () {
   'use strict';
   var G = 1650, JUMP = 590, FLAP = 400, FOOT = 5;
   var TOP = 470, GF = 1250, FLY = 430, GG = 2600, BODY = 34;   // techo y física de los tramos
+  var TP = 1.6, TLO = 24, THI = TOP - 60;                       // teletransporte: periodo y recorrido del cursor
+  var SPRINT = 3.5, LENTO = 5;                                  // duración de los bonificadores (s)
 
   // Perfil del sombrero: la misma curva sirve para pisarlo y para dibujarlo.
   function capHeight(w) { return Math.min(0.44 * w, 58); }
@@ -19,6 +25,8 @@
     this.lastFlip = 2; this.fv = 0; this.fh = 0;   // setas giratorias: fv = del revés, fh = espejo
     this.mode = 'salto'; this.lastSeg = 0; this.segEnd = 0; this.gdir = -1; this.grip = false;
     this.obs = []; this.segs = []; this.extra = 0;   // extra: puntos de obstáculos ya generados (aceleran el juego)
+    this.tt = 0; this.tAt = -9;                        // reloj del cursor del teletransporte y último salto
+    this.items = []; this.lastItem = 0; this.sprintT = 0; this.grace = 0;
     this.caps = [{ x: 60, w: 260, y: 200, y0: 200, amp: 0, w0: 0, ph: 0, hit: true, sq: 0, id: 0, flip: 0 }];
     this.on = this.caps[0];
     this.y = this.surf(this.on, this.px);
@@ -33,22 +41,29 @@
     while (last.x < this.px + 1300) {
       var n = ++this.made;
       // Desde la décima, cada 11 setas o más, un tramo transformado
-      if (n >= 10 && n - this.lastSeg >= 11 && r() < 0.5) { last = this.segment(last, n, r() < 0.5 ? 'vuelo' : 'grav'); continue; }
+      if (n >= 10 && n - this.lastSeg >= 11 && r() < 0.5) { var q = r(); last = this.segment(last, n, q < 0.34 ? 'vuelo' : q < 0.67 ? 'grav' : 'tele'); continue; }
       var top = Math.max(105, Math.min(310, last.y0 - 95 + 165 * r()));
-      // Desde la octava, de vez en cuando una seta giratoria (quieta y algo más ancha): al pisarla,
+      // Desde la octava, de vez en cuando una seta giratoria, idéntica a las demás (sin aviso): al pisarla,
       // el mundo se pone del revés (1) o en espejo (2). Nunca dos a menos de 6 setas.
       var flip = n >= 8 && n - this.lastFlip >= 6 && r() < 0.35 ? (r() < 0.5 ? 1 : 2) : 0;
       if (flip) this.lastFlip = n;
       // A partir de la sexta, cada vez más setas suben y bajan
       var moves = !flip && n > 5 && r() < Math.min(0.6, 0.2 + n * 0.015), amp = moves ? 14 + 16 * r() : 0;
       var dh = Math.min(88, top - last.y0 + amp * 0.6 + last.amp * 0.6), t = (JUMP + Math.sqrt(JUMP * JUMP - 2 * G * dh)) / G;
-      var w = 66 + 34 * r() - Math.min(24, n * 0.8) + (flip ? 14 : 0), gap = this.speed(n - 1 + this.extra) * t * (0.5 + 0.3 * r() + Math.min(0.08, n * 0.003));
+      var w = 66 + 34 * r() - Math.min(24, n * 0.8) , gap = this.speed(n - 1 + this.extra) * t * (0.5 + 0.3 * r() + Math.min(0.08, n * 0.003));
+      var prev = last;
       last = { x: last.x + last.w / 2 + gap + w / 2, w: w, y: top, y0: top, amp: amp, w0: 1.6 + 1.2 * r(), ph: 6.28 * r(), hit: false, sq: 0, id: n, flip: flip };
       this.caps.push(last);
+      // Bonificador sobre el hueco, más alto de lo que llega un salto: hay que gastar el impulso para cogerlo
+      if (n >= 6 && n - this.lastItem >= 12 && !flip && top <= prev.y0 + 30 && r() < 0.45) {
+        this.lastItem = n;
+        this.items.push({ x: (prev.x + prev.w / 2 + last.x - last.w / 2) / 2, y: prev.y0 + prev.amp + 135 + 20 * r(), type: r() < 0.5 ? 'caracol' : 'trebol', got: false });
+      }
     }
     while (this.caps[0].x + 400 < this.px) this.caps.shift();
     while (this.obs.length && this.obs[0].x + 400 < this.px) this.obs.shift();
     while (this.segs.length && this.segs[0].x1 + 400 < this.px) this.segs.shift();
+    while (this.items.length && this.items[0].x + 400 < this.px) this.items.shift();
   };
   // Seta que transforma + obstáculos del tramo + seta ancha y baja para aterrizar al salir.
   Logic.prototype.segment = function (last, n, type) {
@@ -56,13 +71,36 @@
     var dh = Math.min(88, top - last.y0 + last.amp * 0.6), t = (JUMP + Math.sqrt(JUMP * JUMP - 2 * G * dh)) / G;
     var c = { x: last.x + last.w / 2 + this.speed(n - 1 + this.extra) * t * (0.5 + 0.2 * r()) + 60, w: 120, y: top, y0: top, amp: 0, w0: 0, ph: 0, hit: false, sq: 0, id: n, flip: 0, seg: type };
     this.caps.push(c);
-    var x = c.x + c.w / 2, prev = 0, mid = top + 40, i, k = type === 'vuelo' ? 6 : 7, sp = this.speed(n + 4 + this.extra);
-    if (type === 'vuelo') {
+    var x = c.x + c.w / 2, prev = 0, mid = top + 40, i, k = type === 'grav' ? 7 : 6, sp = this.speed(n + 4 + this.extra);
+    if (type === 'tele') {
+      // Huecos a alturas muy distintas; entre dos setas cabe al menos una vuelta entera del cursor
+      x += 300;
+      var th = 130, tm = TLO + 30 + th / 2, tM = THI + 30 - th / 2, got = false;
+      for (i = 0; i < k; i++) {
+        var m2 = mid;
+        for (var tries = 0; tries < 8 && Math.abs(m2 - mid) < 130; tries++) m2 = tm + (tM - tm) * r();
+        mid = i ? m2 : Math.max(tm, Math.min(tM, top + 18));
+        this.obs.push({ x: x, w: 62, kind: 'v', gy: mid - th / 2, gh: th, passed: false });
+        var spT = this.speed(n + 5 + i + this.extra), gapX = spT * TP + 120 + 40 * r();
+        // Bonificador entre dos setas, lejos de los dos huecos: un teletransporte de más para ir a buscarlo
+        if (!got && i > 0 && i < k - 1 && n - this.lastItem >= 8 && r() < 0.5) {
+          got = true; this.lastItem = n; gapX += spT * TP;
+          var iy = mid > (TLO + THI) / 2 ? TLO + 40 + 60 * r() : THI - 30 - 60 * r();
+          this.items.push({ x: x + gapX / 2, y: iy, type: r() < 0.5 ? 'caracol' : 'trebol', got: false });
+        }
+        x += gapX;
+      }
+      x = this.obs[this.obs.length - 1].x;
+    } else if (type === 'vuelo') {
       x += 250;
       for (i = 0; i < k; i++) {
         var gh = 170 - Math.min(30, n * 0.6);
         mid = Math.max(70 + gh / 2, Math.min(TOP - 60 - gh / 2, mid + (i ? (r() - 0.5) * 260 : 0)));
         this.obs.push({ x: x, w: 62, kind: 'v', gy: mid - gh / 2, gh: gh, passed: false });
+        if (i === 2 && n - this.lastItem >= 8 && r() < 0.5) {
+          this.lastItem = n;
+          this.items.push({ x: x + 165, y: mid > TOP / 2 ? 34 : TOP - 70, type: r() < 0.5 ? 'caracol' : 'trebol', got: false });
+        }
         x += 300 + 50 * r();
       }
     } else {
@@ -85,7 +123,9 @@
   };
   Logic.prototype.tap = function () {
     if (this.dead) return;
+    if (this.sprintT > 0) return;
     if (this.mode === 'vuelo' && !this.on) { this.vy = FLY; this.events.push('flap'); return; }
+    if (this.mode === 'tele' && !this.on) { this.ty0 = this.y; this.y = this.cursor(); this.vy = 0; this.tAt = this.t; this.events.push('tele'); return; }
     if (this.mode === 'grav') {
       if (this.on) { this.on = null; this.gdir = 1; this.vy = 0; this.grip = false; this.events.push('gflip'); }
       else if (this.grip) { this.gdir = -this.gdir; this.grip = false; this.events.push('gflip'); }
@@ -95,6 +135,17 @@
     if (this.on || this.air < 0.09 && this.vy <= 0) { this.on = null; this.vy = JUMP; this.air = 1; this.events.push('jump'); }
     else if (this.flaps > 0) { this.flaps--; this.vy = FLAP; this.events.push('flap'); }
     else this.buf = 0.12;
+  };
+  Logic.prototype.cursor = function () { return TLO + (THI - TLO) * (0.5 - 0.5 * Math.cos(2 * Math.PI * this.tt / TP)); };
+  // Bonificadores: el trébol da un sprint (vuela recto, más deprisa y sin poder morir); el caracol lo gestiona la pantalla
+  Logic.prototype.use = function (type) {
+    if (this.dead) return false;
+    if (type === 'trebol') { this.sprintT = SPRINT; this.on = null; this.events.push('sprint'); }
+    return true;
+  };
+  Logic.prototype.inSeg = function () {
+    for (var i = 0; i < this.segs.length; i++) if (this.px > this.segs[i].x0 - 40 && this.px < this.segs[i].x1 + 60) return true;
+    return false;
   };
   Logic.prototype.exitSeg = function () {
     var land = null;
@@ -106,6 +157,7 @@
   };
   Logic.prototype.hit = function () {
     var px = this.px, lo, hi;
+    if (this.grace > 0) return false;
     if (this.mode === 'grav') { lo = this.gdir < 0 ? this.y : this.y - BODY; hi = lo + BODY; }
     else { lo = this.y + 6; hi = this.y + 30; }
     for (var i = 0; i < this.obs.length; i++) {
@@ -122,6 +174,10 @@
     this.t += dt;
     for (var j = 0; j < this.caps.length; j++) { var m = this.caps[j]; if (m.amp) m.y = m.y0 + m.amp * Math.sin(this.t * m.w0 + m.ph); }
     if (this.mode !== 'salto' && !this.on && this.px > this.segEnd) this.exitSeg();
+    if (this.mode === 'tele') this.tt += dt;
+    this.grace -= dt;
+    this.pick();
+    if (this.sprintT > 0) { this.sprint(dt); this.gen(); return; }
     if (this.on) {
       if (this.px > this.on.x + this.on.w / 2 + FOOT) { this.on = null; this.vy = 0; this.air = 0; }
       else this.y = this.surf(this.on, this.px);
@@ -132,6 +188,10 @@
         this.y = this.y <= 0 ? 0 : TOP; this.vy = 0;
         if (!this.grip) { this.grip = true; this.events.push('grip'); if (this.buf > 0) { this.buf = 0; this.tap(); } }
       }
+    } else if (this.mode === 'tele') {
+      // Flota: si entró saltando, el impulso se apaga enseguida
+      this.vy *= Math.exp(-8 * dt);
+      this.y = Math.max(0, Math.min(TOP - 34, this.y + this.vy * dt));
     } else if (this.mode === 'vuelo') {
       this.vy -= GF * dt;
       this.y += this.vy * dt;
@@ -152,7 +212,7 @@
             c.hit = true; this.score++; this.events.push('land');
             if (c.flip === 1) { this.fv ^= 1; this.events.push('flipv'); }
             if (c.flip === 2) { this.fh ^= 1; this.events.push('fliph'); }
-            if (c.seg) { this.mode = c.seg; this.segEnd = c.segEnd; this.gdir = -1; this.grip = false; this.buf = 0; this.events.push('seg'); }
+            if (c.seg) { this.mode = c.seg; this.segEnd = c.segEnd; this.gdir = -1; this.grip = false; this.buf = 0; this.tt = 0; this.events.push('seg'); }
           }
           if (this.buf > 0) { this.buf = 0; this.tap(); }
           break;
@@ -161,11 +221,40 @@
       if (this.y < 0) { this.dead = true; this.y = 0; this.events.push('dead'); }
     }
     if (!this.dead && this.mode !== 'salto' && this.hit()) { this.dead = true; this.events.push('dead'); }
+    this.pass();
+    this.gen();
+  };
+  Logic.prototype.pass = function () {
     for (var q = 0; q < this.obs.length; q++) {
       var o = this.obs[q];
       if (!o.passed && this.px > o.x + o.w / 2 && !this.dead) { o.passed = true; this.score++; this.events.push('land'); }
     }
-    this.gen();
+  };
+  Logic.prototype.pick = function () {
+    var by = this.mode === 'grav' ? this.y + (this.gdir > 0 ? -BODY / 2 : BODY / 2) : this.y + 18;
+    for (var i = 0; i < this.items.length; i++) {
+      var it = this.items[i];
+      if (!it.got && Math.abs(this.px - it.x) < 26 && Math.abs(by - it.y) < 32) { it.got = true; this.events.push('item:' + it.type); }
+    }
+  };
+  // Sprint: avanza casi al doble, a una altura segura, y cuenta las setas que deja atrás.
+  // No termina dentro de un tramo sin transformar (no habría donde pisar); al acabar, un salto y un respiro.
+  Logic.prototype.sprint = function (dt) {
+    this.sprintT -= dt;
+    this.px += this.speed(this.score) * 0.9 * dt;
+    this.vy = 0;
+    this.y += ((this.mode === 'grav' ? TOP / 2 : 230) - this.y) * Math.min(1, dt * 5);
+    for (var i = 0; i < this.caps.length; i++) {
+      var c = this.caps[i];
+      if (!c.hit && c.x < this.px) { c.hit = true; this.score++; this.events.push('land'); }
+    }
+    this.pass();
+    if (this.sprintT <= 0) {
+      if (this.mode === 'salto' && this.inSeg()) { this.sprintT = 0.02; return; }
+      this.sprintT = 0; this.grace = 0.9; this.air = 1; this.flaps = 1;
+      if (this.mode === 'salto') this.vy = JUMP * 0.7;
+      this.events.push('unsprint');
+    }
   };
 
   if (typeof module !== 'undefined') { module.exports = { Logic: Logic }; return; }
@@ -186,6 +275,28 @@
     return memRecord;
   }
 
+  // Bolsa de bonificadores: se acumulan en el navegador sin límite, pero solo se puede usar uno por partida
+  // (con sus botones o con Z y X)
+  var BOLSA = 'setas.bolsa', bolsa = { caracol: 0, trebol: 0 }, lentoT = 0, usado = false;
+  try { var b0 = JSON.parse(localStorage.getItem(BOLSA) || '{}'); ['caracol', 'trebol'].forEach(function (k) { bolsa[k] = Math.max(0, b0[k] | 0); }); } catch (e) { /* sin almacenamiento */ }
+  function guardaBolsa() { try { localStorage.setItem(BOLSA, JSON.stringify(bolsa)); } catch (e) { /* solo esta visita */ } }
+  function bagUI() {
+    ['caracol', 'trebol'].forEach(function (k) {
+      var b = $('g-b-' + k);
+      b.hidden = !(bolsa[k] > 0) || !(state === 'ready' || state === 'play') || (L && L.dead);
+      b.querySelector('span').textContent = '×' + bolsa[k];
+      b.disabled = usado;
+    });
+  }
+  function usar(k) {
+    if (!(bolsa[k] > 0) || !(state === 'ready' || state === 'play') || L.dead) return;
+    if (usado) return;
+    if (state === 'ready') { state = 'play'; $('g-hint').hidden = true; }
+    bolsa[k]--; usado = true; guardaBolsa();
+    if (k === 'caracol') { lentoT = LENTO; toast('Todo va más despacio'); } else L.use('trebol');
+    bagUI();
+    canvas.focus({ preventScroll: true });
+  }
   var ov = 0, oh = 0, slow = 0, warnFor = -1, toastT = 0, toastTxt = '';   // orientación animada (0 → 1) y cámara lenta tras girar
   var open = false, raf = 0, L, state, ctx, canvas, W, H, K, VW, VH, GX, last, acc, parts, deadAt, stars, pal, spin, opener, T = 0, bitten = 0, puffed = false;
 
@@ -325,12 +436,13 @@
 
   function reset() {
     L = new Logic(Math.random);
-    ov = oh = slow = 0; warn(null);
+    ov = oh = slow = lentoT = 0; usado = false; warn(null);
     state = 'ready'; parts = []; trail = []; syms = []; kick = 0; spin = 0; acc = 0; last = performance.now();
     $('g-score').textContent = '0';
     $('g-hint').hidden = false;
     $('g-over').hidden = true;
     $('g-skip').hidden = true;
+    bagUI();
   }
   /* Animación de entrada: alguien se come una seta y se transforma en el enanito. Un toque la omite. */
   var INTRO = 5.4;
@@ -338,14 +450,16 @@
     if (CALM) return;
     state = 'intro'; T = 0; bitten = 0; puffed = false;
     $('g-hint').hidden = true; $('g-skip').hidden = false; $('g-score').textContent = '';
+    bagUI();
   }
   function endIntro() {
     state = 'ready'; parts = [];
     $('g-skip').hidden = true; $('g-hint').hidden = false; $('g-score').textContent = '0';
+    bagUI();
   }
   function tap() {
     if (state === 'intro') { endIntro(); return; }
-    if (state === 'ready') { state = 'play'; $('g-hint').hidden = true; L.tap(); return; }
+    if (state === 'ready') { state = 'play'; $('g-hint').hidden = true; L.tap(); bagUI(); return; }
     if (state === 'play') { L.tap(); return; }
     if (state === 'over' && performance.now() - deadAt > 700) reset();
   }
@@ -353,7 +467,7 @@
     for (var i = 0; i < n; i++) parts.push({ r: 3, x: L.px, y: L.y, vx: (Math.random() - 0.5) * 160, vy: 40 + Math.random() * 130, t: 0.7, c: color });
   }
   function finish() {
-    state = 'over'; deadAt = performance.now();
+    state = 'over'; deadAt = performance.now(); lentoT = 0; bagUI();
     var best = record(), isNew = L.score > best;
     if (isNew) best = record(L.score);
     $('g-title').textContent = L.score === 1 ? '1 seta' : L.score + ' setas';
@@ -366,10 +480,12 @@
   // Setas con sprites: sombrero estirado a la anchura de la seta y pie en tres trozos
   // (remate, tramo central estirable y base) para que no se deforme al alargarse.
   var SETA = {};
-  ['seta-roja', 'seta-gris', 'seta-pie'].forEach(function (n) { var im = new Image(); im.decoding = 'async'; im.src = 'img/' + n + '.webp'; SETA[n] = im; });
+  // Cada tramo tiene su especie: apagasol → polilla, embudo → escarabajo, bejín → teletransporte
+  var ESPECIE = { vuelo: 'seta-apagasol', grav: 'seta-embudo', tele: 'seta-bejin' };
+  ['seta-roja', 'seta-gris', 'seta-pie', 'seta-apagasol', 'seta-embudo', 'seta-bejin'].forEach(function (n) { var im = new Image(); im.decoding = 'async'; im.src = 'img/' + n + '.webp'; SETA[n] = im; });
   function listo(im) { return im.complete && im.naturalWidth > 0; }
   function mushroomSprite(x, base, c, lit) {
-    var cap = SETA[lit ? 'seta-roja' : 'seta-gris'], st = SETA['seta-pie'];
+    var cap = SETA[c.seg ? ESPECIE[c.seg] : lit ? 'seta-roja' : 'seta-gris'], st = SETA['seta-pie'];
     if (!listo(cap) || !listo(st)) return false;
     var w = c.w, top = base - c.y, capH = capHeight(w), sq = c.sq > 0 ? Math.sin(c.sq * Math.PI) * 5 : 0;
     var sw = Math.max(16, w * 0.3), f = sw / st.naturalWidth, y0 = top + capH * 0.8, y1 = base + 8, hT = 55 * f, hB = 63 * f;
@@ -382,7 +498,10 @@
       ctx.drawImage(st, 0, 185, 125, 63, -sw / 2, y1 - hB, sw, hB);
     } else ctx.drawImage(st, -sw / 2, y0, sw, Math.max(4, y1 - y0));
     ctx.globalAlpha = 1;
-    ctx.drawImage(cap, -w / 2 - 2, top, w + 4, capH * 1.12);
+    if (c.seg === 'tele') {   // el bejín es una bola: conserva su forma; la nube de esporas sobresale por encima
+      var bw = w * 0.9, bh = bw * cap.naturalHeight / cap.naturalWidth;
+      ctx.drawImage(cap, -bw / 2, top - bh * 0.36, bw, bh);
+    } else ctx.drawImage(cap, -w / 2 - 2, top, w + 4, capH * 1.12);
     ctx.restore();
     return true;
   }
@@ -429,6 +548,8 @@
    ['alas', 'polilla-alas', 0.55, 0.62], ['plegada', 'polilla-plegada', 0.55, 0.55],
    ['esc1', 'escarabajo-1', 0.5, 0.97, 0.5], ['esc2', 'escarabajo-2', 0.5, 0.97, 0.5],
    ['and1', 'gnomo-anda-1', 0.535, 1], ['and2', 'gnomo-anda-2', 0.476, 1], ['and3', 'gnomo-anda-3', 0.496, 1], ['and4', 'gnomo-anda-4', 0.464, 1],
+   ['jets', 'gnomo-jet-sube', 0.56, 0.5, 0.23], ['jetc', 'gnomo-jet-cae', 0.5, 0.5, 0.23],
+   ['caracol', 'caracol', 0.5, 0.5, 0.1], ['trebol', 'trebol', 0.5, 0.5, 0.1],
    ['per1', 'persona-1', 0.375, 1, 0.62], ['per2', 'persona-2', 0.43, 1, 0.62], ['per3', 'persona-3', 0.35, 1, 0.62]].forEach(function (d) {
     var im = new Image(); im.decoding = 'async'; im.src = 'img/' + d[1] + '.webp';
     SPR[d[0]] = { im: im, ax: d[2], ay: d[3], k: d[4] || SK };
@@ -499,33 +620,6 @@
     scene();
     ctx.restore();
   }
-  // Seta giratoria: aura violeta que respira despacio y un icono con flechas sobre el sombrero.
-  function portal(x, base, c) {
-    var top = base - c.y, a = c.hit ? Math.max(0, 1 - (L.t - c.at) * 2) : 1;
-    if (a <= 0) return;
-    var b = 0.75 + 0.25 * Math.sin(L.t * 3 + c.id), cy = top - 44;
-    var rgb = c.seg === 'vuelo' ? '110,210,255' : c.seg === 'grav' ? '130,230,120' : '190,150,255';
-    ctx.save();
-    ctx.globalAlpha = a;
-    var g = ctx.createRadialGradient(x, top + 10, 4, x, top + 10, c.w * 0.85);
-    g.addColorStop(0, 'rgba(' + rgb + ',' + (0.55 * b).toFixed(2) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
-    ctx.fillStyle = g; ctx.fillRect(x - c.w, top - c.w * 0.75, c.w * 2, c.w * 1.6);
-    ctx.fillStyle = '#04191ae0'; ctx.strokeStyle = 'rgb(' + rgb + ')'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(x, cy, 19, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.translate(x, cy);
-    ctx.strokeStyle = '#fff4df'; ctx.fillStyle = '#fff4df'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    if (c.seg === 'vuelo') {          // alas
-      [-1, 1].forEach(function (d) { ctx.beginPath(); ctx.ellipse(7 * d, -2, 8, 5, d * 0.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(5 * d, 6, 5, 3.5, -d * 0.5, 0, 7); ctx.fill(); });
-    } else if (c.seg === 'grav') {    // escarabajo con flechas arriba y abajo
-      ctx.beginPath(); ctx.ellipse(0, 0, 6, 8, 0, 0, 7); ctx.fill();
-      [-1, 1].forEach(function (d) { ctx.beginPath(); ctx.moveTo(0, 16 * d); ctx.lineTo(-5, 10 * d); ctx.lineTo(5, 10 * d); ctx.closePath(); ctx.fill(); });
-    } else {
-      if (c.flip === 2) ctx.rotate(Math.PI / 2);
-      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke();
-      [-1, 1].forEach(function (d) { ctx.beginPath(); ctx.moveTo(0, 13 * d); ctx.lineTo(-6, 5 * d); ctx.lineTo(6, 5 * d); ctx.closePath(); ctx.fill(); });
-    }
-    ctx.restore();
-  }
   function warn(c) {
     var id = c ? c.id : -1;
     if (id === warnFor) return;
@@ -533,10 +627,7 @@
     var w = $('g-warn');
     w.hidden = !c;
     w.classList.toggle('low', !!(c && L.fv));   // del revés, el aviso va abajo para no tapar las setas
-    if (c && c.text) w.textContent = c.text;
-    else if (c) w.textContent = c.seg === 'vuelo' ? 'Seta de alas: al pisarla, te conviertes en polilla'
-      : c.seg === 'grav' ? 'Seta escarabajo: al pisarla, caminas por el suelo y por el techo'
-      : c.flip === 1 ? '⇅ ¡Seta giratoria! Al pisarla, todo se pone del revés' : '⇄ ¡Seta espejo! Al pisarla, cambias de sentido';
+    if (c) w.textContent = c.text;
   }
   function toast(t) { toastT = 2.6; toastTxt = t; warnFor = -1; }
   // Seta colgada del techo, boca abajo (para los tramos de polilla y escarabajo)
@@ -617,9 +708,10 @@
     strip('bosque-cerca', cam * 0.35, 180, base + 12);
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#05191a'; ctx.fillRect(-200, base, VW + 400, VH - base + 200);
-    L.caps.forEach(function (c) { var x = c.x - cam; if (x > -200 && x < VW + 200) { mushroom(x, base, c, c.hit); if ((c.flip || c.seg) && state !== 'intro') portal(x, base, c); } });
+    L.caps.forEach(function (c) { var x = c.x - cam; if (x > -200 && x < VW + 200) { mushroom(x, base, c, c.hit); } });
     if (L.segs.length || L.obs.length) segWorld(base, cam);
     strip('cesped', cam, 28, base + 8);
+    if (state !== 'intro') items(base, cam);
     parts.forEach(function (p) {
       ctx.globalAlpha = Math.max(0, Math.min(1, p.t / 0.7)); ctx.fillStyle = p.c;
       ctx.beginPath(); ctx.arc(p.x - cam, base - p.y, p.r, 0, 7); ctx.fill();
@@ -636,6 +728,13 @@
       });
       ctx.globalAlpha = 1;
     }
+    if (lentoT > 0) { ctx.fillStyle = 'rgba(150,190,255,' + (0.1 * Math.min(1, lentoT)).toFixed(3) + ')'; ctx.fillRect(0, 0, VW, VH); }
+    if (L.sprintT > 0 && !L.dead) {
+      var gr = ctx.createRadialGradient(GX, base - L.y - 20, 4, GX, base - L.y - 20, 60);
+      gr.addColorStop(0, 'rgba(255,215,90,.75)'); gr.addColorStop(1, 'rgba(255,215,90,0)');
+      ctx.fillStyle = gr; ctx.fillRect(GX - 70, base - L.y - 90, 140, 140);
+    }
+    if (L.mode === 'tele' && !L.dead) { teleport(base); return; }
     var st = L.on || L.dead ? 1 : 1 + Math.min(0.14, Math.abs(L.vy) / 4000);
     var sq = L.on && L.on.sq > 0 ? 1 - 0.18 * Math.sin(L.on.sq * Math.PI) : 1;
     if (L.mode === 'grav') {
@@ -657,6 +756,32 @@
     // Sobre una seta, en partida: ciclo de cuatro pasos según lo recorrido
     var paso = L.on && state === 'play' && !L.dead ? 'and' + (1 + Math.floor(L.px / 16) % 4) : null;
     gnome(GX, base - L.y - (paso ? walk * 0.3 : walk) + (L.dead ? 26 : 2), L.dead ? 1.2 : spin, 1 / st / sq, st * sq, paso);
+  }
+
+  // Bonificadores: flotan y brillan; se cogen pasando por encima
+  function items(base, cam) {
+    L.items.forEach(function (it, i) {
+      if (it.got) return;
+      var x = it.x - cam, y = base - it.y + Math.sin(L.t * 3 + i) * 4;
+      if (x < -60 || x > VW + 60) return;
+      var g = ctx.createRadialGradient(x, y, 2, x, y, 30);
+      g.addColorStop(0, it.type === 'trebol' ? 'rgba(255,220,110,.7)' : 'rgba(170,220,255,.65)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill();
+      if (!sprite(it.type, x, y, Math.sin(L.t * 2 + i) * 0.12, 1, 1)) ball(x, y, 10, it.type === 'trebol' ? '#f2b632' : '#c98a4a');
+    });
+  }
+  // Gnomo del bejín: flota; delante, el cursor sube y baja por su riel y marca dónde aparecerá con el toque
+  function teleport(base) {
+    var hover = L.on ? 0 : Math.sin(L.t * 4) * 3, recien = L.t - L.tAt < 0.25;
+    if (!L.on) {
+      var cx = GX + 62, cy = base - L.cursor() - 18;
+      ctx.strokeStyle = 'rgba(159,240,200,.25)'; ctx.lineWidth = 2; ctx.setLineDash([4, 7]);
+      ctx.beginPath(); ctx.moveTo(cx, base - THI - 18); ctx.lineTo(cx, base - TLO - 18); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = 0.35; sprite('jets', cx, cy, 0, 0.8, 0.8); ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#9ff0c8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 20 + Math.sin(L.t * 8) * 2, 0, 7); ctx.stroke();
+    }
+    if (L.on) { var paso = state === 'play' ? 'and' + (1 + Math.floor(L.px / 16) % 4) : null; gnome(GX, base - L.y + 2, 0, 1, 1, paso); return; }
+    if (!sprite(recien ? 'jetc' : 'jets', GX, base - L.y - 18 + hover, 0, 1, 1)) gnome(GX, base - L.y + 2, 0, 1, 1, 'salto');
   }
 
   /* ---------- animación de entrada ---------- */
@@ -793,6 +918,7 @@
     if (state === 'play') {
       // Tras el giro, medio segundo a cámara lenta para reorientarse
       if (slow > 0) { slow -= dt; dt *= 0.45; }
+      if (lentoT > 0) { lentoT -= dt; dt *= 0.5; }
       acc += dt;
       while (acc >= 1 / 120) { L.step(1 / 120); acc -= 1 / 120; }
     }
@@ -802,25 +928,35 @@
         if (fxLive()) { if (L.score % 4 === 0) fx.D.skip(); if (L.score % 6 === 0) fxColor(); if (L.score >= 4 && L.score % 2 === 0) symAdd(); }
         if (trip > 0.35) ['#f2b632', '#4aa3d8', '#f08a5d'].forEach(function (c) { puff(3, c); });
         puff(8, '#9ff0c8'); $('g-score').textContent = L.score; }
-      if (e === 'flipv' || e === 'fliph') { slow = 0.55; warn(null); L.caps.forEach(function (c) { if (c === L.on) c.at = L.t; }); }
+      if (e === 'flipv' || e === 'fliph') { slow = 0.55; warn(null); }
       if (e === 'flap') { spin = -0.35; puff(5, '#fff4df'); }
       if (e === 'seg') {
-        if (L.on) L.on.at = L.t;
         cloud();
-        toast(L.mode === 'vuelo' ? '¡Eres una polilla! Toca para aletear y pasa entre las setas' : '¡Eres un escarabajo! Toca para pasar del suelo al techo');
+        toast(L.mode === 'vuelo' ? '¡Eres una polilla! Toca para aletear y pasa entre las setas'
+          : L.mode === 'grav' ? '¡Eres un escarabajo! Toca para pasar del suelo al techo'
+          : '¡Bejín! Toca y apareces donde está el círculo');
       }
       if (e === 'unseg') { puff(14, '#9ff0c8'); toast('¡Otra vez gnomo!'); }
       if (e === 'gflip') puff(4, '#9ff0c8');
+      if (e === 'tele') {
+        for (var i = 0; i < 12; i++) parts.push({ r: 3 + Math.random() * 3, x: L.px, y: L.ty0 + 18, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.3) * 140, t: 0.6, c: i % 2 ? '#b5c94a' : '#9ff0c8' });
+        puff(8, '#b5c94a');
+      }
+      if (e.indexOf('item:') === 0) {
+        var tipo = e.slice(5);
+        bolsa[tipo] = (bolsa[tipo] || 0) + 1; guardaBolsa(); bagUI();
+        puff(16, tipo === 'trebol' ? '#f2b632' : '#a8d8ff');
+        toast((tipo === 'trebol' ? '¡Trébol de oro!' : '¡Caracol!') + (usado ? ' A la bolsa, para otra partida' : ' A la bolsa: úsalo ahora o en otra partida (uno por partida)'));
+      }
+      if (e === 'sprint') { puff(20, '#f2b632'); toast('¡Sprint invencible!'); }
+      if (e === 'unsprint') puff(12, '#f2b632');
       if (e === 'dead') { puff(14, '#fff4df'); finish(); }
     });
     spin += (0 - spin) * Math.min(1, dt * 8);
     L.caps.forEach(function (c) { if (c.sq > 0) c.sq = Math.max(0, c.sq - dt * 4); });
     parts = parts.filter(function (p) { p.t -= dt; p.vy -= 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t > 0; });
     if (toastT > 0 && state === 'play' && !L.dead) { toastT -= dt; warn({ id: -2, text: toastTxt }); }
-    else if (state === 'play' && !L.dead) {
-      var ahead = L.caps.filter(function (c) { return !c.hit && c.x > L.px; }).slice(0, 2).filter(function (c) { return c.flip || c.seg; })[0];
-      warn(ahead || null);
-    } else if (warnFor !== -1) warn(null);
+    else if (warnFor !== -1) warn(null);
     render();
   }
 
@@ -828,6 +964,8 @@
     if (e.key === 'Escape') { window.closeGame(); return; }
     if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
     if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) tap(); }
+    if (!e.repeat && (e.key === 'z' || e.key === 'Z')) usar('caracol');
+    if (!e.repeat && (e.key === 'x' || e.key === 'X')) usar('trebol');
   }
   function pause() { if (document.hidden && state === 'play') { L.buf = 0; } last = performance.now(); }
 
@@ -877,6 +1015,8 @@
     canvas.focus({ preventScroll: true });
   });
   $('g-close').addEventListener('click', function () { window.closeGame(); });
+  $('g-b-caracol').addEventListener('click', function () { usar('caracol'); });
+  $('g-b-trebol').addEventListener('click', function () { usar('trebol'); });
   $('g-copy').addEventListener('click', function () {
     var b = this, n = L.score, txt = 'He saltado ' + (n === 1 ? '1 seta' : n + ' setas') + '. ¿Me superas? https://rodrigocasburon-dot.github.io/cumple-setas/';
     var fail = function () { b.textContent = 'No se pudo copiar'; };
@@ -887,6 +1027,7 @@
   window.__juego = { state: function () { return { open: open, state: state, L: L, fx: fx, trip: trip, ov: ov, oh: oh, slow: slow }; },
     settle: function (s) { for (var i = 0; i < s * 60; i++) fxDraw(1 / 60); render(); }, tap: tap,
     at: function (t) { if (state === 'intro') { while (T < t && state === 'intro') { T += 0.02; var b = T < 1.5 ? 0 : Math.min(3, 1 + Math.floor((T - 1.5) / 0.5)); if (b > bitten) bitten = b; } render(); } return T; },
+    bolsa: function (c, t) { bolsa.caracol = c; bolsa.trebol = t; bagUI(); }, usar: usar,
     frames: function (n, dt) { for (var i = 0; i < n; i++) advance(dt || 1 / 60); },
     run: function (s) { for (var i = 0; i < s * 120 && state === 'play'; i++) { L.step(1 / 120); if (L.dead) break; } } };
 })();
