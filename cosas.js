@@ -39,29 +39,23 @@
     var W = w * 1.3, H = W * 245 / 300;
     return '<image href="img/sonrisa.webp" x="' + f1(-W / 2) + '" y="' + f1(w * 0.12 - H / 2) + '" width="' + f1(W) + '" height="' + f1(H) + '"/>';
   }
-  function stoneShroom(sz) { // piedra-hongo maya
-    var k = sz / 50;
-    return '<g transform="scale(' + f1(k) + ')"><path d="M-9,0L-8,-30L8,-30L9,0Z" fill="#8c8f86"/><path d="M-24,-28Q-24,-50 0,-52Q24,-50 24,-28Q0,-34 -24,-28Z" fill="#a3a69a"/>' +
-      '<path d="M-4,-22h3M3,-22h3M-3,-12Q0,-9 4,-12" stroke="#5c5f57" stroke-width="2" fill="none"/><path d="M-9,-4H9" stroke="#6f7268" stroke-width="2"/></g>';
+  function stoneShroom(sz) { // piedra-hongo maya (img/piedra-seta.webp), apoyada en (0,0)
+    var h = sz * 1.05, w = h * 0.94;
+    return '<image href="img/piedra-seta.webp" x="' + f1(-w / 2) + '" y="' + f1(-h) + '" width="' + f1(w) + '" height="' + f1(h) + '"/>';
   }
-  function tassili(h) {    // «hombre-seta» de Tassili n'Ajjer, en ocre de pintura rupestre
-    var k = h / 120;
-    return '<g transform="scale(' + f1(k) + ')" fill="#c8743a"><ellipse cx="0" cy="-104" rx="14" ry="11"/><path d="M-11,-110L-20,-122M11,-110L20,-122" stroke="#c8743a" stroke-width="3"/>' +
-      '<path d="M-8,-94Q-14,-60 -8,-40L-18,0H-10L0,-34L10,0H18L8,-40Q14,-60 8,-94Z"/><path d="M-8,-86L-40,-70M8,-86L40,-70" stroke="#c8743a" stroke-width="5" stroke-linecap="round"/>' +
-      [[-36, -72], [-28, -66], [-44, -76], [36, -72], [28, -66], [44, -76], [-12, -60], [12, -60]].map(function (p) { return '<path d="M' + (p[0] - 5) + ',' + p[1] + 'q5,-9 10,0z"/>'; }).join('') + '</g>';
+  function tassili(h) {    // «hombre-seta» de Tassili n'Ajjer (img/tassili.webp), apoyado en (0,0)
+    var w = h * 250 / 300;
+    return '<image href="img/tassili.webp" x="' + f1(-w / 2) + '" y="' + f1(-h) + '" width="' + f1(w) + '" height="' + f1(h) + '"/>';
   }
   function softWatch(w) {  // reloj blando, guiño a Dalí (img/reloj.webp)
     return '<image href="img/reloj.webp" x="' + f1(-w * .38) + '" y="' + f1(-w * .4) + '" width="' + f1(w * .76) + '" height="' + f1(w * 1.1) + '"/>';
   }
-  function tiny(c) {        // seta pequeña con brazos que baila
-    return '<path d="M-3,0L-3,-12L3,-12L3,0Z" fill="#fff4df"/><path d="M-3,-8L-9,-13M3,-8L9,-13" stroke="#fff4df" stroke-width="2" stroke-linecap="round"/>' +
-      '<path d="M-11,-12Q-11,-24 0,-25Q11,-24 11,-12Z" fill="' + c + '"/><circle cx="-4" cy="-18" r="1.8" fill="#fff4df"/><circle cx="4" cy="-20" r="1.5" fill="#fff4df"/>' +
-      '<circle cx="-1.5" cy="-7" r=".9" fill="#2a1a16"/><circle cx="1.5" cy="-7" r=".9" fill="#2a1a16"/>';
+  function tiny(deg) {      // seta pequeña que baila (img/seta-baila.webp), apoyada en (0,0)
+    return '<image href="img/seta-baila.webp" x="-14.3" y="-30" width="28.6" height="30"' + (deg ? ' style="filter:hue-rotate(' + deg + 'deg)"' : '') + '/>';
   }
-  function floater(c, r) { // seta que flota hacia arriba
-    return '<path d="M' + (-r * .2) + ',' + (r * .1) + 'L' + (-r * .25) + ',' + (r * 1.1) + 'L' + (r * .25) + ',' + (r * 1.1) + 'L' + (r * .2) + ',' + (r * .1) + 'Z" fill="#fff4df"/>' +
-      '<path d="M' + (-r) + ',' + (r * .15) + 'Q' + (-r) + ',' + (-r * .9) + ' 0,' + (-r) + 'Q' + r + ',' + (-r * .9) + ' ' + r + ',' + (r * .15) + 'Z" fill="' + c + '"/>' +
-      '<circle cx="' + (-r * .4) + '" cy="' + (-r * .35) + '" r="' + (r * .15) + '" fill="#fff4df"/><circle cx="' + (r * .35) + '" cy="' + (-r * .5) + '" r="' + (r * .12) + '" fill="#fff4df"/>';
+  function floater(deg, r) { // seta que flota hacia arriba (img/seta-flota.webp)
+    var w = r * 2.2, h = w * 300 / 288;
+    return '<image href="img/seta-flota.webp" x="' + f1(-w / 2) + '" y="' + f1(-r * 1.05) + '" width="' + f1(w) + '" height="' + f1(h) + '"' + (deg ? ' style="filter:hue-rotate(' + deg + 'deg)"' : '') + '/>';
   }
 
   /* ---------- las 24 novedades: [título, de dónde sale, capa, dibujo] ---------- */
@@ -133,20 +127,19 @@
       return s;
     }],
     ['Sale una segunda luna', 'Ver el cielo «duplicado» es un efecto que cuentan algunas personas.', 'cielo', function (e) {
-      return '<circle cx="' + f1(e.W * 0.16) + '" cy="' + f1(e.H * 0.13) + '" r="22" fill="#f3b5d5" opacity=".8"/><circle cx="' + f1(e.W * 0.16 + 6) + '" cy="' + f1(e.H * 0.13 - 4) + '" r="4" fill="#e59cc0" opacity=".8"/>';
+      return '<image href="img/luna-rosa.webp" x="' + f1(e.W * 0.16 - 23) + '" y="' + f1(e.H * 0.13 - 23) + '" width="46" height="46.3" opacity=".9"/>';
     }],
     ['Un reloj se derrite', 'Guiño a los relojes blandos de Dalí: el tiempo se estira y se encoge en los relatos.', 'suelo', function (e) {
       var c = e.caps[2] || e.caps[0];
       return '<g transform="translate(' + f1(c.x + c.w * 0.15) + ',' + f1(c.top + (c.cy - c.top) * 0.35) + ')">' + softWatch(Math.max(26, c.w * 0.4)) + '</g>';
     }],
     ['Un ojo enorme en el cielo', 'El ojo que todo lo ve aparece una y otra vez en los carteles psicodélicos.', 'cielo', function (e) {
-      var cx = e.W / 2, cy = e.H * 0.3, rx = Math.min(e.W * 0.4, 320), ry = rx * 0.42;
-      return '<g opacity=".28"><path d="M' + f1(cx - rx) + ',' + f1(cy) + 'Q' + f1(cx) + ',' + f1(cy - ry * 2) + ' ' + f1(cx + rx) + ',' + f1(cy) + 'Q' + f1(cx) + ',' + f1(cy + ry * 2) + ' ' + f1(cx - rx) + ',' + f1(cy) + 'Z" fill="#fff4df"/>' +
-        '<g transform="translate(' + f1(cx) + ',' + f1(cy) + ')"><g class="cs-iris"><circle r="' + f1(ry * 0.95) + '" fill="#4aa3d8"/><path d="M0,' + f1(-ry * .9) + 'V' + f1(ry * .9) + 'M' + f1(-ry * .9) + ',0H' + f1(ry * .9) + '" stroke="#b58cff" stroke-width="3"/></g><circle r="' + f1(ry * 0.4) + '" fill="#0b0920"/></g></g>';
+      var w = Math.min(e.W * 0.8, 640), h = w * 247 / 300;
+      return '<image href="img/ojo.webp" x="' + f1(e.W / 2 - w / 2) + '" y="' + f1(e.H * 0.3 - h / 2) + '" width="' + f1(w) + '" height="' + f1(h) + '" opacity=".32"/>';
     }],
     ['Las setas crecen', '«Un lado te hará crecer y el otro menguar», dice la oruga (Carroll, 1865).', 'clase', null],
     ['Las setas bailan', 'Las setas que bailan son un motivo recurrente de la animación de los años 40 en adelante.', 'suelo', function (e, r) {
-      var s = '', C = ['#ee4433', '#f2b632', '#b58cff', '#4aa3d8', '#f08a5d', '#9ff0c8'];
+      var s = '', C = [0, 40, 270, 200, 20, 140];
       for (var i = 0; i < 6; i++) s += '<g transform="translate(' + f1(e.W * (0.08 + i * 0.165) + 10 * r()) + ',' + f1(e.ground + 9) + ')"><g class="cs-dance" style="animation-delay:' + (-i * 0.35) + 's">' + tiny(C[i]) + '</g></g>';
       return s;
     }],
@@ -164,7 +157,7 @@
         pts.map(function (p, i) { var q = p.split(','); return '<circle class="cs-twinkle" style="animation-delay:' + (-i * 0.7) + 's" cx="' + q[0] + '" cy="' + q[1] + '" r="2.4" fill="#fff4df"/>'; }).join('');
     }],
     ['La gravedad se rinde', 'Para la hora, el bosque ya no se reconoce: las setas se van flotando.', 'cielo', function (e, r) {
-      var s = '', C = ['#ee4433', '#b58cff', '#f2b632', '#4aa3d8', '#f08a5d', '#9ff0c8'];
+      var s = '', C = [0, 90, 180, 270, 45, 135];
       for (var i = 0; i < 12; i++) s += '<g transform="translate(' + f1(e.W * (0.04 + 0.92 * r())) + ',0)"><g class="cs-rise" style="--h:' + f1(e.H + 120) + 'px;animation-duration:' + f1(28 + 30 * r()) + 's;animation-delay:' + f1(-60 * r()) + 's"><g class="cs-spin2">' + floater(C[i % 6], 8 + 16 * r()) + '</g></g></g>';
       return s;
     }]
@@ -187,7 +180,6 @@
     '.cs-spin2{animation:cs-spin 7s ease-in-out infinite alternate;transform-origin:center}' +
     '.cs-fade{animation:cs-fade 12s ease-in-out infinite;transform-origin:center}@keyframes cs-fade{0%,100%{opacity:0}40%,60%{opacity:.95}}' +
     '.cs-drip{animation:cs-drip 5s ease-in infinite}@keyframes cs-drip{from{transform:translateY(0);opacity:.6}to{transform:translateY(40px);opacity:0}}' +
-    '.cs-iris{animation:cs-iris 40s linear infinite;transform-origin:center}@keyframes cs-iris{to{transform:rotate(360deg)}}' +
     '.cs-dance{animation:cs-dance 2.4s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes cs-dance{from{transform:rotate(-12deg) translateY(0)}to{transform:rotate(12deg) translateY(-5px)}}' +
     '.cs-twinkle{animation:cs-twinkle 6s ease-in-out infinite}@keyframes cs-twinkle{50%{opacity:.35}}' +
     '.cs-rise{animation:cs-rise 40s linear infinite}@keyframes cs-rise{from{transform:translateY(var(--h))}to{transform:translateY(-80px)}}' +
