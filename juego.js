@@ -73,24 +73,31 @@
     this.caps.push(c);
     var x = c.x + c.w / 2, prev = 0, mid = top + 40, i, k = type === 'grav' ? 7 : 6, sp = this.speed(n + 4 + this.extra);
     if (type === 'tele') {
-      // Huecos a alturas muy distintas; entre dos setas cabe al menos una vuelta entera del cursor
-      x += 300;
-      var th = 130, tm = TLO + 30 + th / 2, tM = THI + 30 - th / 2, got = false;
-      for (i = 0; i < k; i++) {
-        var m2 = mid;
-        for (var tries = 0; tries < 8 && Math.abs(m2 - mid) < 130; tries++) m2 = tm + (tM - tm) * r();
-        mid = i ? m2 : Math.max(tm, Math.min(tM, top + 18));
-        this.obs.push({ x: x, w: 62, kind: 'v', gy: mid - th / 2, gh: th, passed: false });
-        var spT = this.speed(n + 5 + i + this.extra), gapX = spT * TP + 120 + 40 * r();
-        // Bonificador entre dos setas, lejos de los dos huecos: un teletransporte de más para ir a buscarlo
-        if (!got && i > 0 && i < k - 1 && n - this.lastItem >= 8 && r() < 0.5) {
-          got = true; this.lastItem = n; gapX += spT * TP;
-          var iy = mid > (TLO + THI) / 2 ? TLO + 40 + 60 * r() : THI - 30 - 60 * r();
-          this.items.push({ x: x + gapX / 2, y: iy, type: r() < 0.5 ? 'caracol' : 'trebol', got: false });
+      // Setas tumbadas a distintas alturas, como barreras: dos seguidas nunca a la misma altura y como mucho
+      // dos a la vez en pantalla, así que siempre queda una franja libre; tocar mientras el cursor cruza una, mata.
+      x += 280;
+      var ys = [], ends = [];
+      for (i = 0; i < 8; i++) {
+        var len = 170 + 140 * r(), cw = 62 + 18 * r(), amp = i >= 3 && r() < 0.4 ? 22 : 0, y0 = 0;
+        for (var tries = 0; tries < 12; tries++) {
+          y0 = TLO + 30 + (THI - TLO - 30) * r();
+          if (!i || Math.abs(y0 - ys[i - 1]) >= 135 + amp * 2) break;
         }
-        x += gapX;
+        // Que empiece antes de que acabe la anterior a veces (solapadas a distinta altura) y nunca encima de la de dos atrás
+        var x0 = i ? Math.max(ends[i - 1] - 90 + 220 * r(), i > 1 ? ends[i - 2] + sp * 0.9 : 0) : x;
+        var dir = r() < 0.5 ? 1 : -1;
+        this.obs.push({ kind: 'h', x: x0 + len / 2, w: len, y: y0, y0: y0, cw: cw, dir: dir, amp: amp, ph: 6.28 * r(), passed: false });
+        ys.push(y0); ends.push(x0 + len);
       }
-      x = this.obs[this.obs.length - 1].x;
+      k = 8;
+      // Bonificador junto a una seta, en una franja libre que obliga a desviarse
+      var bars = this.obs.slice(-8);
+      if (n - this.lastItem >= 8 && r() < 0.5) {
+        var bi = 2 + Math.floor(r() * 4), bb = bars[bi], iy = bb.y0 > (TLO + THI) / 2 ? bb.y0 - 95 : bb.y0 + 95;
+        var libre = bars.every(function (o) { return Math.abs(o.x - bb.x) > (o.w + 60) / 2 || Math.abs(o.y0 - iy) > o.cw / 2 + o.amp + 45; });
+        if (libre) { this.lastItem = n; this.items.push({ x: bb.x, y: iy, type: r() < 0.5 ? 'caracol' : 'trebol', got: false }); }
+      }
+      x = Math.max(ends[6], ends[7]);
     } else if (type === 'vuelo') {
       x += 250;
       for (i = 0; i < k; i++) {
@@ -163,6 +170,13 @@
     for (var i = 0; i < this.obs.length; i++) {
       var o = this.obs[i];
       if (Math.abs(px - o.x) > o.w / 2 + 9) continue;
+      if (o.kind === 'h') {
+        // El sombrero ocupa el extremo; el resto es el pie, más fino
+        var capL = capHeight(o.cw) * 1.12, capX = o.dir > 0 ? o.x + o.w / 2 - capL : o.x - o.w / 2, enCap = px + 9 > capX && px - 9 < capX + capL;
+        var half = enCap ? o.cw / 2 : Math.max(16, o.cw * 0.3) / 2 + 2;
+        if (hi > o.y - half && lo < o.y + half) return true;
+        continue;
+      }
       if (o.kind === 'v' ? lo < o.gy || hi > o.gy + o.gh : (o.side === 0 ? lo < o.h : hi > TOP - o.h)) return true;
     }
     return false;
@@ -173,6 +187,7 @@
     this.buf -= dt;
     this.t += dt;
     for (var j = 0; j < this.caps.length; j++) { var m = this.caps[j]; if (m.amp) m.y = m.y0 + m.amp * Math.sin(this.t * m.w0 + m.ph); }
+    for (j = 0; j < this.obs.length; j++) { var h = this.obs[j]; if (h.amp) h.y = h.y0 + h.amp * Math.sin(this.t * 1.7 + h.ph); }
     if (this.mode !== 'salto' && !this.on && this.px > this.segEnd) this.exitSeg();
     if (this.mode === 'tele') this.tt += dt;
     this.grace -= dt;
@@ -655,8 +670,14 @@
     });
     L.obs.forEach(function (o) {
       var x = o.x - cam;
-      if (x < -100 || x > VW + 100) return;
-      if (o.kind === 'v') { mushroom(x, base, { w: o.w, y: o.gy, sq: 0 }, o.passed); hang(x, base, o.w, TOP - o.gy - o.gh, o.passed); }
+      if (x < -o.w / 2 - 100 || x > VW + o.w / 2 + 100) return;
+      if (o.kind === 'h') {   // seta tumbada: el pie hacia un lado y el sombrero hacia el otro
+        ctx.save();
+        ctx.translate(o.dir > 0 ? x - o.w / 2 : x + o.w / 2, base - o.y);
+        ctx.rotate(o.dir * Math.PI / 2);
+        mushroom(0, 0, { w: o.cw, y: o.w, sq: 0 }, true);
+        ctx.restore();
+      } else if (o.kind === 'v') { mushroom(x, base, { w: o.w, y: o.gy, sq: 0 }, o.passed); hang(x, base, o.w, TOP - o.gy - o.gh, o.passed); }
       else if (o.side === 0) mushroom(x, base, { w: o.w, y: o.h, sq: 0 }, o.passed);
       else hang(x, base, o.w, o.h, o.passed);
     });
