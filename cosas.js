@@ -22,29 +22,22 @@
     return '<image href="img/oruga.webp" x="-40" y="-60" width="75.5" height="60"/>';
   }
 
-  function reindeer() {    // silueta en vuelo, mirando a la derecha
-    return '<path d="M-30,0Q-20,-12 0,-10L22,-12Q28,-24 34,-22L36,-16Q30,-10 24,-4L22,4L14,2L10,-2L-8,0L-16,8L-22,6L-20,0Q-28,6 -34,12L-38,8Q-34,2 -30,0Z" fill="#4a2c1a"/>' +
-      '<path d="M30,-22Q28,-34 22,-38M28,-30L34,-36M30,-22Q36,-32 42,-34M36,-28L40,-24" stroke="#4a2c1a" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="37" cy="-16" r="2.2" fill="#ee4433"/>';
+  function reindeer() {    // reno en vuelo, mirando a la derecha (img/reno.webp)
+    return '<image href="img/reno.webp" x="-42" y="-48" width="84" height="80.6"/>';
   }
-  function bike() {        // la bicicleta de Hofmann
-    return '<circle cx="-18" cy="0" r="11" fill="none" stroke="#fff4df" stroke-width="2"/><circle cx="18" cy="0" r="11" fill="none" stroke="#fff4df" stroke-width="2"/>' +
-      '<path d="M-18,0L-4,0L8,-14L-10,-14Z M-4,0L-12,-20M8,-14L18,0M8,-14L6,-20L12,-21" stroke="#9ff0c8" stroke-width="2" fill="none" stroke-linejoin="round"/>' +
-      '<path d="M-12,-21L-6,-42L4,-36L8,-20" stroke="#2f6fb5" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="-4" cy="-48" r="6" fill="#f3c9a0"/>' +
-      '<path d="M-10,-52Q-4,-58 2,-52" stroke="#3a2a20" stroke-width="3" fill="none"/><path d="M-6,-38L10,-24" stroke="#2f6fb5" stroke-width="3"/>';
+  function bike() {        // la bicicleta de Hofmann (img/bici.webp)
+    return '<image href="img/bici.webp" x="-34" y="-60" width="67.2" height="72"/>';
   }
-  function elf(c) {        // «elfo máquina»: joya geométrica con ojos
-    return '<path d="M0,-16L14,-8L14,8L0,16L-14,8L-14,-8Z" fill="' + c + '" opacity=".85"/><path d="M0,-16L0,16M-14,-8L14,8M14,-8L-14,8" stroke="#fff4df" stroke-width="1" opacity=".6"/>' +
-      '<circle cx="-4" cy="-2" r="2.4" fill="#fff"/><circle cx="4" cy="-2" r="2.4" fill="#fff"/><circle cx="-4" cy="-2" r="1.1" fill="#2a1a16"/><circle cx="4" cy="-2" r="1.1" fill="#2a1a16"/>';
+  function elf(deg) {      // «elfo máquina» (img/elfo.webp); cada uno con otro tono
+    return '<image href="img/elfo.webp" x="-22" y="-20" width="44" height="39.7"' + (deg ? ' style="filter:hue-rotate(' + deg + 'deg)"' : '') + '/>';
   }
   function moonFace(r) {   // luna con cara, centrada en (0,0)
     return '<image href="img/luna.webp" x="' + (-r * 1.03) + '" y="' + (-r * 1.04) + '" width="' + (r * 2.06) + '" height="' + (r * 2.08) + '"/>';
   }
 
-  function grin(w) {
-    var s = '<path d="M' + (-w / 2) + ',0Q0,' + (w * .45) + ' ' + (w / 2) + ',0Q0,' + (w * .22) + ' ' + (-w / 2) + ',0Z" fill="#fff4df"/>';
-    for (var i = 1; i < 8; i++) { var x = -w / 2 + w * i / 8; s += '<path d="M' + x + ',' + (w * .05 * Math.sin(i / 8 * Math.PI) + w * .02) + 'V' + (w * .16 * Math.sin(i / 8 * Math.PI) + w * .05) + '" stroke="#b58cff" stroke-width="1.4"/>'; }
-    return s + '<path d="M' + (-w / 2) + ',0Q0,' + (w * .45) + ' ' + (w / 2) + ',0" fill="none" stroke="#b58cff" stroke-width="2.5"/>';
+  function grin(w) {       // sonrisa con humo morado (img/sonrisa.webp), w = ancho de la boca
+    var W = w * 1.3, H = W * 245 / 300;
+    return '<image href="img/sonrisa.webp" x="' + f1(-W / 2) + '" y="' + f1(w * 0.12 - H / 2) + '" width="' + f1(W) + '" height="' + f1(H) + '"/>';
   }
   function stoneShroom(sz) { // piedra-hongo maya
     var k = sz / 50;
@@ -57,10 +50,8 @@
       '<path d="M-8,-94Q-14,-60 -8,-40L-18,0H-10L0,-34L10,0H18L8,-40Q14,-60 8,-94Z"/><path d="M-8,-86L-40,-70M8,-86L40,-70" stroke="#c8743a" stroke-width="5" stroke-linecap="round"/>' +
       [[-36, -72], [-28, -66], [-44, -76], [36, -72], [28, -66], [44, -76], [-12, -60], [12, -60]].map(function (p) { return '<path d="M' + (p[0] - 5) + ',' + p[1] + 'q5,-9 10,0z"/>'; }).join('') + '</g>';
   }
-  function softWatch(w) {  // reloj blando (guiño a Dalí)
-    return '<path d="M' + (-w * .5) + ',0Q' + (-w * .45) + ',' + (-w * .3) + ' 0,' + (-w * .32) + 'Q' + (w * .45) + ',' + (-w * .3) + ' ' + (w * .5) + ',0Q' + (w * .55) + ',' + (w * .45) + ' ' + (w * .35) + ',' + (w * .7) + 'Q' + (w * .25) + ',' + (w * .3) + ' 0,' + (w * .12) + 'Q' + (-w * .35) + ',' + (w * .05) + ' ' + (-w * .5) + ',0Z" fill="#f2b632"/>' +
-      '<path d="M' + (-w * .42) + ',0Q' + (-w * .38) + ',' + (-w * .24) + ' 0,' + (-w * .25) + 'Q' + (w * .38) + ',' + (-w * .24) + ' ' + (w * .42) + ',0Q' + (w * .45) + ',' + (w * .35) + ' ' + (w * .33) + ',' + (w * .55) + 'Q' + (w * .22) + ',' + (w * .22) + ' 0,' + (w * .06) + 'Q' + (-w * .3) + ',0 ' + (-w * .42) + ',0Z" fill="#fff4df"/>' +
-      '<path d="M0,' + (-w * .1) + 'L' + (w * .08) + ',' + (-w * .2) + 'M0,' + (-w * .1) + 'L' + (w * .2) + ',' + (w * .05) + '" stroke="#2a1a16" stroke-width="1.6" stroke-linecap="round"/>';
+  function softWatch(w) {  // reloj blando, guiño a Dalí (img/reloj.webp)
+    return '<image href="img/reloj.webp" x="' + f1(-w * .38) + '" y="' + f1(-w * .4) + '" width="' + f1(w * .76) + '" height="' + f1(w * 1.1) + '"/>';
   }
   function tiny(c) {        // seta pequeña con brazos que baila
     return '<path d="M-3,0L-3,-12L3,-12L3,0Z" fill="#fff4df"/><path d="M-3,-8L-9,-13M3,-8L9,-13" stroke="#fff4df" stroke-width="2" stroke-linecap="round"/>' +
@@ -111,7 +102,7 @@
       return '<g transform="translate(' + f1(c.x - 4) + ',' + f1(c.top + 4) + ') scale(.9)">' + caterpillar() + '</g>';
     }],
     ['Renos voladores', 'Una teoría popular, sin pruebas sólidas, une la amanita, los chamanes siberianos y los renos que vuelan.', 'cielo', function (e) {
-      return '<g class="cs-fly" style="--to:' + f1(e.W + 160) + 'px"><g transform="translate(0,' + f1(e.H * 0.46) + ')"><g class="cs-bob">' + reindeer() + '<g transform="translate(-58,8) scale(.8)">' + reindeer() + '</g></g></g></g>';
+      return '<g class="cs-fly" style="--to:' + f1(e.W + 160) + 'px"><g transform="translate(0,' + f1(e.H * 0.46) + ')"><g class="cs-bob">' + reindeer() + '<g transform="translate(-80,10) scale(.8)">' + reindeer() + '</g></g></g></g>';
     }],
     ['El bosque cambia de color', 'Los colores que «no existen» o que cambian sin parar se repiten en muchos relatos.', 'clase', null],
     ['El suelo se vuelve un tablero', '«A través del espejo» (Carroll, 1871) transcurre en una partida de ajedrez.', 'suelo', function (e) {
@@ -122,7 +113,7 @@
       return '<g class="cs-fly" style="--to:' + f1(e.W + 120) + 'px;animation-duration:52s;animation-delay:-20s"><g transform="translate(0,' + f1(e.H * 0.33) + ')"><g class="cs-bob">' + bike() + '</g></g></g>';
     }],
     ['Aparecen los elfos máquina', 'McKenna describía «elfos mecánicos que se transforman», como joyas vivas.', 'cielo', function (e, r) {
-      var s = '', C = ['#b58cff', '#4aa3d8', '#f2b632', '#9ff0c8', '#f08a5d'];
+      var s = '', C = [0, 70, 150, 210, 290];
       for (var i = 0; i < 5; i++) s += '<g transform="translate(' + f1(e.W * (0.08 + 0.84 * r())) + ',' + f1(e.H * (0.12 + 0.4 * r())) + ')"><g class="cs-spin" style="animation-delay:' + f1(-8 * r()) + 's">' + elf(C[i]) + '</g></g>';
       return s;
     }],
@@ -163,8 +154,8 @@
       return '<g transform="translate(' + f1(e.W * 0.12) + ',' + f1(e.H * 0.6) + ')" opacity=".5">' + tassili(Math.min(140, e.H * 0.2)) + '</g>';
     }],
     ['Una puerta diminuta', 'Alicia encuentra una puerta demasiado pequeña para pasar (Carroll, 1865).', 'suelo', function (e) {
-      var c = e.caps[e.caps.length - 1], h = Math.max(20, c.sw * 2.2);
-      return '<path d="M' + f1(c.x - h * .32) + ',' + f1(c.y + 2) + 'V' + f1(c.y - h * .7) + 'Q' + f1(c.x) + ',' + f1(c.y - h * 1.05) + ' ' + f1(c.x + h * .32) + ',' + f1(c.y - h * .7) + 'V' + f1(c.y + 2) + 'Z" fill="#7a4a2a" stroke="#3a2a20" stroke-width="1.5"/><circle cx="' + f1(c.x + h * .18) + '" cy="' + f1(c.y - h * .35) + '" r="1.8" fill="#f2b632"/>';
+      var c = e.caps[e.caps.length - 1], h = Math.max(20, c.sw * 2.2), w = h * 1.3, hh = h * 0.98;
+      return '<image href="img/puerta.webp" x="' + f1(c.x - w * 0.42) + '" y="' + f1(c.y + 2 - hh) + '" width="' + f1(w) + '" height="' + f1(hh) + '"/>';
     }],
     ['Una constelación con forma de seta', 'Ver figuras en todas partes (pareidolia) se intensifica, según muchos relatos.', 'cielo', function (e) {
       var cx = e.W * 0.74, cy = e.H * 0.47, k = Math.min(1.2, e.W / 500), P = [[-40, 0], [-34, -22], [-18, -36], [0, -40], [18, -36], [34, -22], [40, 0], [8, 0], [8, 34], [-8, 34], [-8, 0]];
