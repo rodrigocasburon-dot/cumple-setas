@@ -398,7 +398,28 @@
   }
 
   var shapes = null;
-  function gnome(x, y, rot, sx, sy) {
+  /* Sprites dibujados a mano (img/). Todos exportados a la misma escala: 0.28 deja al gnomo de pie
+     en unos 70 px. Ancla: [x, y] del punto que se coloca en la posición del gnomo, en píxeles del sprite. */
+  var SPR = {}, SK = 0.28;
+  [['pie', 0.5, 1], ['salto', 0.5, 1], ['cae', 0.5, 0.62], ['mareado', 0.5, 0.97], ['alas', 0.55, 0.62], ['plegada', 0.55, 0.55]].forEach(function (d) {
+    var im = new Image(); im.decoding = 'async';
+    im.src = 'img/' + (d[0] === 'alas' || d[0] === 'plegada' ? 'polilla-' : 'gnomo-') + d[0] + '.webp';
+    SPR[d[0]] = { im: im, ax: d[1], ay: d[2] };
+  });
+  // Pinta un sprite con su ancla en (x, y); si aún no ha cargado, devuelve false
+  function sprite(name, x, y, rot, sx, sy) {
+    var s = SPR[name], im = s && s.im;
+    if (!im || !im.complete || !im.naturalWidth) return false;
+    var w = im.naturalWidth * SK, h = im.naturalHeight * SK;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(sx || 1, sy || 1);
+    if (trip > 0.05) { ctx.shadowColor = 'rgba(4,20,24,' + Math.min(0.9, trip * 1.4).toFixed(2) + ')'; ctx.shadowBlur = 6; }
+    ctx.drawImage(im, -w * s.ax, -h * s.ay, w, h);
+    ctx.restore();
+    return true;
+  }
+  function gnome(x, y, rot, sx, sy, pose) {
+    if (sprite(pose || 'pie', x, y, rot, sx, sy)) return;
     if (!shapes) shapes = window.GNOME('#f2b632', '#2f6fb5').map(function (p) { return [new Path2D(p[0]), p[1]]; });
     ctx.save();
     ctx.translate(x, y); ctx.rotate(rot); ctx.scale(0.58 * sx, 0.58 * sy);
@@ -580,7 +601,16 @@
     var st = L.on || L.dead ? 1 : 1 + Math.min(0.14, Math.abs(L.vy) / 4000);
     var sq = L.on && L.on.sq > 0 ? 1 - 0.18 * Math.sin(L.on.sq * Math.PI) : 1;
     if (L.mode === 'grav') { beetle(GX, base - L.y + 2, L.gdir > 0 && !L.on); return; }
-    if (L.mode === 'vuelo' && !L.on) { wings(GX, base - L.y); gnome(GX, base - L.y + 2, L.dead ? 1.2 : Math.max(-0.5, Math.min(0.6, -L.vy / 1400)), 1, 1); return; }
+    if (L.dead && sprite('mareado', GX, base - L.y + 4, 0, 1, 1)) return;
+    if (L.mode === 'vuelo' && !L.on) {
+      var tilt = Math.max(-0.45, Math.min(0.5, -L.vy / 1400));
+      if (sprite(L.vy > -120 ? 'alas' : 'plegada', GX, base - L.y - 28, tilt, 0.85, 0.85)) return;
+      wings(GX, base - L.y); gnome(GX, base - L.y + 2, tilt, 1, 1); return;
+    }
+    if (!L.on && !L.dead) {
+      if (L.vy < -380) { gnome(GX, base - L.y - 30, spin * 0.6 + 0.15, 0.9, 0.9, 'cae'); return; }
+      gnome(GX, base - L.y + 2, spin * 0.6, 1, 1, 'salto'); return;
+    }
     gnome(GX, base - L.y - walk + (L.dead ? 26 : 2), L.dead ? 1.2 : spin, 1 / st / sq, st * sq);
   }
 

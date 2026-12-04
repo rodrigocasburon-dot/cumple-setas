@@ -202,7 +202,7 @@
     }]
   ];
 
-  function gnome(c) { return window.GNOME ? window.GNOME(c[0], c[1]).map(function (q) { return '<path d="' + q[0] + '" fill="' + q[1] + '"/>'; }).join('') : ''; }
+  function gnome() { return '<image href="img/gnomo-pie.webp" x="-24" y="-100" width="47.8" height="100"/>'; }
 
   /* ---------- estilos de las animaciones (todas lentas y sin destellos) ---------- */
   var css = document.createElement('style');

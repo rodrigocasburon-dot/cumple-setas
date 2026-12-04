@@ -298,7 +298,8 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     ['M-19,-58Q1,-67 21,-58L20,-63Q1,-72 -18,-63Z', '#ffffff55']
   ];
   const HATS = [['#f2b632', '#2f6fb5'], ['#4aa3d8', '#b5483f'], ['#8fcf7a', '#6a4a8c'], ['#f08a5d', '#2c7a6b'], ['#e7d9f5', '#a33b52'], ['#f2b632', '#3c6e47'], ['#4aa3d8', '#8a5a2b']];
-  const gnome = k => window.GNOME(...HATS[k % HATS.length]).map(q => `<path d="${q[0]}" fill="${q[1]}"/>`).join('');
+  // Gnomo dibujado a mano (img/gnomo-pie.webp): 100 unidades de alto con los pies en y = 0
+  const gnome = k => `<image href="img/gnomo-pie.webp" x="-24" y="-100" width="47.8" height="100"${k % 2 ? ' transform="scale(-1,1)"' : ''}/>`;
 
   const mushroom = (x, y, w, H, lit, k) => {
     // h: unidad de altura del sombrero; H: altura total, con el pie alargado si sobra espacio
