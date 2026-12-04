@@ -18,32 +18,17 @@
   }
 
 
-  // Trufa: grumo irregular color avellana
-  function truffle(x, y, r, rnd) {
-    var n = 8, d = '', pts = [];
-    for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2, q = r * (0.75 + 0.4 * rnd()); pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.78]); }
-    pts.forEach(function (p, i) { var nx = pts[(i + 1) % n], m = [(p[0] + nx[0]) / 2, (p[1] + nx[1]) / 2]; d += (i ? 'Q' : 'M' + f1((pts[n - 1][0] + p[0]) / 2) + ',' + f1((pts[n - 1][1] + p[1]) / 2) + 'Q') + f1(p[0]) + ',' + f1(p[1]) + ' ' + f1(m[0]) + ',' + f1(m[1]); });
-    var c = ['#c9a26b', '#b48c58', '#a07a48', '#d4b27f'][Math.floor(rnd() * 4)];
-    return '<path d="' + d + 'Z" fill="' + c + '" stroke="#6b4f2c" stroke-width="1"/><circle cx="' + f1(x - r * .3) + '" cy="' + f1(y - r * .25) + '" r="' + f1(r * .18) + '" fill="#e8cfa0" opacity=".7"/>';
-  }
+
+  // Interior dibujado a mano (img/interior.webp, 4:3) con los números 1-4 delante de cada plato
   function interior() {
-    var seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
-    var s = '<defs><clipPath id="vw"><rect x="30" y="30" width="300" height="220" rx="4"/></clipPath><radialGradient id="lamp" cx="50%" cy="20%" r="70%"><stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#d9a35a"/></radialGradient></defs>' +
-      '<rect width="360" height="280" rx="14" fill="#7a4a2a"/><g clip-path="url(#vw)"><rect x="30" y="30" width="300" height="220" fill="url(#lamp)"/>' +
-      '<path d="M30,120H330" stroke="#c48a4a" stroke-width="2"/>' +
-      '<path d="M180,30V52" stroke="#4a2c1a" stroke-width="2"/><path d="M164,62Q180,44 196,62Z" fill="#ee4433"/><circle cx="180" cy="66" r="5" fill="#fff4df" opacity=".9"/>' +
-      '<rect x="244" y="74" width="54" height="40" rx="3" fill="#4aa3d8" opacity=".55" stroke="#7a4a2a" stroke-width="3"/><path d="M252,104q10,-16 20,-4q8,-10 18,6" stroke="#3c6e47" stroke-width="3" fill="none"/>' +
-      '<path d="M44,170H316L300,190H60Z" fill="#9a6b3f"/><rect x="58" y="190" width="244" height="64" fill="#8a5d34"/><path d="M58,190H302" stroke="#6b4626" stroke-width="3"/>';
-    [80, 140, 200, 260].forEach(function (x, k) {
-      s += '<ellipse cx="' + x + '" cy="182" rx="29" ry="10" fill="#fff4df" stroke="#d9c8a8" stroke-width="1.5"/>';
-      [[-13, 180], [0, 182], [13, 180], [-7, 170], [7, 170], [0, 160]].forEach(function (p) { s += truffle(x + p[0] + (rnd() - .5) * 3, p[1] + (rnd() - .5) * 2, 8 + rnd() * 2, rnd); });
-      s += '<rect x="' + (x - 7) + '" y="194" width="14" height="13" rx="2" fill="#fff4df"/><text x="' + x + '" y="204.5" text-anchor="middle" font-size="11" font-weight="600" fill="#7a4a2a" font-family="Figtree,system-ui,sans-serif">' + (k + 1) + '</text>';
+    var s = '<image href="img/interior.webp" width="360" height="270"/>';
+    [90, 146.7, 213.8, 269.2].forEach(function (x, k) {
+      s += '<rect x="' + (x - 8) + '" y="193" width="16" height="15" rx="3" fill="#fff4df" stroke="#4a2c1a" stroke-width="1.5"/>' +
+        '<text x="' + x + '" y="204.5" text-anchor="middle" font-size="12" font-weight="600" fill="#4a2c1a" font-family="Figtree,system-ui,sans-serif">' + (k + 1) + '</text>';
     });
-    s += '</g><path d="M180,30V250M30,128H330" stroke="#7a4a2a" stroke-width="8"/>' +
-      '<path d="M30,30Q78,90 52,250H30Z" fill="#ee4433" opacity=".88"/><path d="M330,30Q282,90 308,250H330Z" fill="#ee4433" opacity=".88"/>' +
-      '<path d="M60,40L120,40L70,120Z" fill="#fff" opacity=".12"/><rect x="18" y="248" width="324" height="14" rx="4" fill="#fff4df"/>';
     return s;
   }
+
 
   function open() {
     var v = $('ventana');
@@ -106,7 +91,7 @@
   var v = document.createElement('div');
   v.id = 'ventana'; v.hidden = true;
   v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-labelledby', 'v-title');
-  v.innerHTML = '<div class="box"><svg viewBox="0 0 360 280" role="img" aria-label="Por la ventana se ve una mesa con cuatro platos de trufas, numerados del 1 al 4">' + interior() + '</svg>' +
+  v.innerHTML = '<div class="box"><svg viewBox="0 0 360 270" role="img" aria-label="Por la ventana se ve una mesa con cuatro platos de trufas, numerados del 1 al 4">' + interior() + '</svg>' +
     '<h2 id="v-title">Cuatro dosis, una para cada uno</h2><p id="v-when"></p><button id="v-close" type="button">Volver al bosque</button></div>';
   document.body.appendChild(v);
   if (cuando) window.Cabana.fecha(cuando);
