@@ -428,6 +428,7 @@
   [['pie', 'gnomo-pie', 0.5, 1], ['salto', 'gnomo-salto', 0.5, 1], ['cae', 'gnomo-cae', 0.5, 0.62], ['mareado', 'gnomo-mareado', 0.5, 0.97],
    ['alas', 'polilla-alas', 0.55, 0.62], ['plegada', 'polilla-plegada', 0.55, 0.55],
    ['esc1', 'escarabajo-1', 0.5, 0.97, 0.5], ['esc2', 'escarabajo-2', 0.5, 0.97, 0.5],
+   ['and1', 'gnomo-anda-1', 0.535, 1], ['and2', 'gnomo-anda-2', 0.476, 1], ['and3', 'gnomo-anda-3', 0.496, 1], ['and4', 'gnomo-anda-4', 0.464, 1],
    ['per1', 'persona-1', 0.375, 1, 0.62], ['per2', 'persona-2', 0.43, 1, 0.62], ['per3', 'persona-3', 0.35, 1, 0.62]].forEach(function (d) {
     var im = new Image(); im.decoding = 'async'; im.src = 'img/' + d[1] + '.webp';
     SPR[d[0]] = { im: im, ax: d[2], ay: d[3], k: d[4] || SK };
@@ -642,7 +643,9 @@
       if (L.vy < -380) { gnome(GX, base - L.y - 30, spin * 0.6 + 0.15, 0.9, 0.9, 'cae'); return; }
       gnome(GX, base - L.y + 2, spin * 0.6, 1, 1, 'salto'); return;
     }
-    gnome(GX, base - L.y - walk + (L.dead ? 26 : 2), L.dead ? 1.2 : spin, 1 / st / sq, st * sq);
+    // Sobre una seta, en partida: ciclo de cuatro pasos según lo recorrido
+    var paso = L.on && state === 'play' && !L.dead ? 'and' + (1 + Math.floor(L.px / 16) % 4) : null;
+    gnome(GX, base - L.y - (paso ? walk * 0.3 : walk) + (L.dead ? 26 : 2), L.dead ? 1.2 : spin, 1 / st / sq, st * sq, paso);
   }
 
   /* ---------- animación de entrada ---------- */

@@ -115,7 +115,7 @@
     }],
     ['Llegan más gnomos', 'Los duendes del bosque son un clásico de las visiones y del folclore de las setas.', 'suelo', function (e) {
       var s = '', H = [['#ee4433', '#3c6e47'], ['#b58cff', '#b5483f'], ['#9ff0c8', '#2f6fb5']];
-      for (var i = 0; i < 3; i++) s += '<g class="walk" style="--to:' + f1(e.W + 60) + 'px;animation-duration:' + (24 + i * 9) + 's;animation-delay:' + (-i * 11) + 's"><g transform="translate(0,' + f1(e.ground + 10) + ') scale(.45)"><g class="bob" style="animation-delay:-' + i * .2 + 's">' + gnome(H[i]) + '</g></g></g>';
+      for (var i = 0; i < 3; i++) s += '<g class="walk" style="--to:' + f1(e.W + 60) + 'px;animation-duration:' + (24 + i * 9) + 's;animation-delay:' + (-i * 11) + 's"><g transform="translate(0,' + f1(e.ground + 10) + ') scale(.45)"><g style="--d:' + i + '">' + (window.GNOMO_ANDA || gnome()) + '</g></g></g>';
       return s;
     }],
     ['Las setas abren los ojos', 'Que los objetos «cobren vida» o tengan cara es otro clásico de los relatos.', 'suelo', function (e) {

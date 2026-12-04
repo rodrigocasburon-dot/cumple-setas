@@ -73,6 +73,8 @@ header p{margin:0;color:var(--soft);font-size:clamp(17px,2.4vw,20px)}
 .walk{animation:walk 36s linear infinite}
 @keyframes walk{from{transform:translateX(-60px)}to{transform:translateX(var(--to))}}
 .bob{animation:bob .5s ease-in-out infinite alternate}
+.wf{opacity:0;animation:wf .64s steps(1) infinite}.wf2{animation-delay:-.48s}.wf3{animation-delay:-.32s}.wf4{animation-delay:-.16s}
+@keyframes wf{0%{opacity:1}25%,100%{opacity:0}}
 @keyframes bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}
 .m{transform-box:fill-box;transform-origin:50% 100%}
 #fallback{margin:18px 16px 0;text-align:center}
@@ -110,7 +112,7 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
 .fig text{font:600 15px Figtree,system-ui,sans-serif;text-anchor:middle}
 .spore{animation:up 7s linear infinite}
 @keyframes up{from{transform:translateY(0);opacity:0}25%{opacity:.8}to{transform:translateY(-120px);opacity:0}}
-@media(prefers-reduced-motion:reduce){.spore{animation:none;opacity:.6}.gn,.bob{animation:none}.walk{animation:none;transform:translateX(20px)}}
+@media(prefers-reduced-motion:reduce){.spore{animation:none;opacity:.6}.gn,.bob,.wf{animation:none}.wf1{opacity:1}.walk{animation:none;transform:translateX(20px)}}
 </style>
 </head>
 <body>
@@ -299,6 +301,8 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
   ];
   const HATS = [['#f2b632', '#2f6fb5'], ['#4aa3d8', '#b5483f'], ['#8fcf7a', '#6a4a8c'], ['#f08a5d', '#2c7a6b'], ['#e7d9f5', '#a33b52'], ['#f2b632', '#3c6e47'], ['#4aa3d8', '#8a5a2b']];
   // Gnomo dibujado a mano (img/gnomo-pie.webp): 100 unidades de alto con los pies en y = 0
+  // Gnomo andando: cuatro fotogramas que se turnan (CSS .wf)
+  window.GNOMO_ANDA = '<image class="wf wf1" href="img/gnomo-anda-1.webp" x="-25.1" y="-100" width="46.8" height="100"/><image class="wf wf2" href="img/gnomo-anda-2.webp" x="-26.1" y="-100" width="54.8" height="100"/><image class="wf wf3" href="img/gnomo-anda-3.webp" x="-27.9" y="-100" width="56.3" height="100"/><image class="wf wf4" href="img/gnomo-anda-4.webp" x="-27.6" y="-100" width="59.5" height="100"/>';
   const gnome = k => `<image href="img/gnomo-pie.webp" x="-24" y="-100" width="47.8" height="100"${k % 2 ? ' transform="scale(-1,1)"' : ''}/>`;
 
   const mushroom = (x, y, w, H, lit, k) => {
@@ -359,7 +363,7 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
       orb(W, H) + firs(ground, Math.min(H * .6, 260), 'var(--far)', 46) + firs(ground, Math.min(H * .38, 170), 'var(--near)', 34) +
       (window.Cabana ? window.Cabana.scene({ W, H, ground, caps: info }) : '') +
       folk + `<rect y="${ground}" width="${W}" height="${H - ground}" fill="#05191a"/>` +
-      caps + `<g class="walk" style="--to:${W + 60}px;animation-delay:-9s"><g transform="translate(0,${ground + 10}) scale(${gs * 1.1})"><g class="bob">${gnome(4)}</g></g></g><g fill="#05191a">${grass}</g><g fill="#9ff0c8">${spores}</g>` +
+      caps + `<g class="walk" style="--to:${W + 60}px;animation-delay:-9s"><g transform="translate(0,${ground + 10}) scale(${gs * 1.1})">${window.GNOMO_ANDA}</g></g><g fill="#05191a">${grass}</g><g fill="#9ff0c8">${spores}</g>` +
       (window.Cosas ? window.Cosas.suelo({ W, H, ground, caps: info }) : '') + labels;
     if (window.Cabana) window.Cabana.botones();
   };
