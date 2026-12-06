@@ -26,7 +26,7 @@
     this.mode = 'salto'; this.lastSeg = 0; this.segEnd = 0; this.gdir = -1; this.grip = false;
     this.obs = []; this.segs = []; this.extra = 0;   // extra: puntos de obstáculos ya generados (aceleran el juego)
     this.tt = 0; this.tAt = -9;                        // reloj del cursor del teletransporte y último salto
-    this.items = []; this.lastItem = 0; this.sprintT = 0; this.grace = 0; this.salida = false; this.causa = null;
+    this.items = []; this.lastItem = 0; this.sprintT = 0; this.destino = null; this.dx0 = 0; this.dy0 = 0; this.grace = 0; this.salida = false; this.causa = null;
     this.caps = [{ x: 60, w: 260, y: 200, y0: 200, amp: 0, w0: 0, ph: 0, hit: true, sq: 0, id: 0, flip: 0 }];
     this.on = this.caps[0];
     this.y = this.surf(this.on, this.px);
@@ -256,7 +256,8 @@
     }
   };
   // Sprint: avanza casi al doble, a una altura segura, y cuenta las setas que deja atrás.
-  // No termina dentro de un tramo sin transformar (no habría donde pisar); al acabar, un salto y un respiro.
+  // Si cruza la seta de un tramo, transforma igual que al pisarla. Al acabar sin transformar, planea hasta
+  // la siguiente seta y lo posa encima (nunca en el vacío); después, un respiro.
   Logic.prototype.sprint = function (dt) {
     this.sprintT -= dt;
     this.px += this.speed(this.score) * 0.9 * dt;
@@ -264,13 +265,29 @@
     this.y += ((this.mode === 'grav' ? TOP / 2 : 230) - this.y) * Math.min(1, dt * 5);
     for (var i = 0; i < this.caps.length; i++) {
       var c = this.caps[i];
-      if (!c.hit && c.x < this.px) { c.hit = true; this.score++; this.events.push('land'); }
+      if (!c.hit && c.x < this.px) {
+        c.hit = true; this.score++; this.events.push('land');
+        if (c.seg && this.mode === 'salto') { this.mode = c.seg; this.segEnd = c.segEnd; this.gdir = -1; this.grip = false; this.buf = 0; this.tt = 0; this.events.push('seg'); }
+      }
     }
     this.pass();
     if (this.sprintT <= 0) {
       if (this.mode === 'salto' && this.inSeg()) { this.sprintT = 0.02; return; }
-      this.sprintT = 0; this.grace = 0.9; this.air = 1; this.flaps = 1;
-      if (this.mode === 'salto') this.vy = JUMP * 0.7;
+      if (this.mode === 'salto') {
+        var d = this.destino;
+        if (!d || d.hit) {
+          d = null;
+          for (i = 0; i < this.caps.length && !d; i++) { c = this.caps[i]; if (!c.hit && c.x - c.w / 4 - this.px >= 160) d = c; }
+          this.destino = d; this.dx0 = this.px; this.dy0 = this.y;
+        }
+        if (d) {
+          var ax = d.x - d.w / 4, ty = this.surf(d, ax) + 2, u = Math.min(1, (this.px - this.dx0) / Math.max(1, ax - this.dx0));
+          this.y = this.dy0 + (ty - this.dy0) * u * u * (3 - 2 * u);
+          if (this.px < ax) { this.sprintT = 0.02; return; }
+        }
+        this.destino = null;
+      }
+      this.sprintT = 0; this.grace = 0.9; this.air = 1; this.flaps = 1; this.vy = this.mode === 'salto' ? -120 : this.mode === 'vuelo' ? FLY * 0.6 : 0;
       this.events.push('unsprint');
     }
   };
