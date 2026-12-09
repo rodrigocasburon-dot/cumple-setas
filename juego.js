@@ -151,6 +151,13 @@
     if (type === 'trebol') { this.sprintT = SPRINT; this.on = null; this.events.push('sprint'); }
     return true;
   };
+  // Rescate con el trébol: deshace la muerte y arranca el sprint desde donde estaba
+  Logic.prototype.revive = function () {
+    if (!this.dead) return false;
+    this.dead = false; this.causa = null; this.on = null; this.vy = 0; this.buf = 0;
+    this.y = Math.max(this.y, this.mode === 'grav' ? BODY : 0);
+    return true;
+  };
   Logic.prototype.inSeg = function () {
     for (var i = 0; i < this.segs.length; i++) if (this.px > this.segs[i].x0 - 40 && this.px < this.segs[i].x1 + 60) return true;
     return false;
@@ -314,7 +321,7 @@
 
   // Bolsa de bonificadores: se acumulan en el navegador sin límite, pero solo se puede usar uno por partida
   // (con sus botones o con Z y X)
-  var BOLSA = 'setas.bolsa', bolsa = { caracol: 0, trebol: 0 }, lentoT = 0, usado = false;
+  var BOLSA = 'setas.bolsa', bolsa = { caracol: 0, trebol: 0 }, lentoT = 0, usado = false, rescT = 0, RESCATE = 2;
   try { var b0 = JSON.parse(localStorage.getItem(BOLSA) || '{}'); ['caracol', 'trebol'].forEach(function (k) { bolsa[k] = Math.max(0, b0[k] | 0); }); } catch (e) { /* sin almacenamiento */ }
   function bolsaTorneo() {
     var T = window.TORNEO;
@@ -329,13 +336,19 @@
   function bagUI() {
     ['caracol', 'trebol'].forEach(function (k) {
       var b = $('g-b-' + k);
-      b.hidden = !(bolsa[k] > 0) || !(state === 'ready' || state === 'play') || (L && L.dead);
+      var rescate = state === 'rescate' && k === 'trebol';
+      b.hidden = !(bolsa[k] > 0) || !(state === 'ready' || state === 'play' || rescate) || (L && L.dead && !rescate);
       b.querySelector('span').textContent = '×' + bolsa[k];
       b.disabled = usado;
+      b.classList.toggle('salva', rescate);
     });
     pickUI();
   }
   function usar(k) {
+    if (state === 'rescate' && k === 'trebol' && bolsa.trebol > 0 && !usado) {
+      // Salvado: vuelve a la partida con el sprint
+      L.revive(); state = 'play'; rescT = 0; warn(null); puff(24, '#f2b632');
+    }
     if (!(bolsa[k] > 0) || !(state === 'ready' || state === 'play') || L.dead) return;
     if (usado) return;
     if (state === 'ready') { state = 'play'; playAt = performance.now(); $('g-hint').hidden = true; }
@@ -514,6 +527,8 @@
     if (state === 'intro') { endIntro(); return; }
     if (state === 'ready') { state = 'play'; playAt = performance.now(); $('g-hint').hidden = true; L.tap(); bagUI(); return; }
     if (state === 'play') { L.tap(); return; }
+    // Durante el rescate, tocar en cualquier sitio usa el trébol (salvo los toques que ya venían de antes)
+    if (state === 'rescate') { if (RESCATE - rescT > 0.35) usar('trebol'); return; }
     if (state === 'over' && performance.now() - deadAt > 700) reset();
   }
   function puff(n, color) {
@@ -1052,13 +1067,19 @@
       }
       if (e === 'sprint') { puff(20, '#f2b632'); toast('¡Sprint invencible!'); }
       if (e === 'unsprint') puff(12, '#f2b632');
-      if (e === 'dead') { puff(14, '#fff4df'); finish(); }
+      if (e === 'dead') {
+        puff(14, '#fff4df');
+        // Si queda un trébol y aún no se ha usado ninguno, la partida se congela un momento para poder salvarse
+        if (bolsa.trebol > 0 && !usado) { state = 'rescate'; rescT = RESCATE; warn({ id: -3, text: '¡Toca para usar el trébol y salvarte!' }); bagUI(); }
+        else finish();
+      }
     });
+    if (state === 'rescate') { rescT -= dt; if (rescT <= 0) { warn(null); finish(); } }
     spin += (0 - spin) * Math.min(1, dt * 8);
     L.caps.forEach(function (c) { if (c.sq > 0) c.sq = Math.max(0, c.sq - dt * 4); });
     parts = parts.filter(function (p) { p.t -= dt; p.vy -= 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t > 0; });
     if (toastT > 0 && state === 'play' && !L.dead) { toastT -= dt; warn({ id: -2, text: toastTxt }); }
-    else if (warnFor !== -1) warn(null);
+    else if (warnFor !== -1 && state !== 'rescate') warn(null);
     var undo = interp();
     drawnPx = L.px;
     render();

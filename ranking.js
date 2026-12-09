@@ -1,7 +1,7 @@
 /* Ranking en Supabase, registro de partidas y mensaje del líder.
    - Cada persona escribe su nombre la primera vez (se recuerda en su navegador y se puede cambiar).
-   - Periodo de prueba hasta el domingo 6/12 00:00 (Madrid); torneo hasta el lunes 7/12 22:00. En el torneo
-     solo cuentan las marcas apuntadas desde su inicio; la fecha la pone el servidor.
+   - Periodo de prueba hasta el domingo 6/12 00:00 (Madrid); torneo hasta el lunes 7/12 22:00; después, ranking
+     libre. Cada periodo solo cuenta sus marcas; la fecha la pone el servidor.
    - Al acabar cada partida se envía una fila a «partidas» (seguimiento), sin esperar ni bloquear el juego.
    - Quien va primero puede dejar un mensaje; el servidor comprueba que de verdad va primero.
    Las tablas y sus permisos están en supabase.sql y supabase-v2.sql. Todo el texto ajeno se pinta con
@@ -19,7 +19,7 @@
   var on = !!(URL && KEY && window.fetch);
   var quien = null, pendiente = null, partidaPend = null, ultimo = null, falloEnvio = false, lider = null, miClave = null, reclamado = null, avisoNombre = '';
 
-  function periodo() { var t = Date.now(); return t < INI ? 'prueba' : t < FIN ? 'torneo' : 'fin'; }
+  function periodo() { var t = Date.now(); return t < INI ? 'prueba' : t < FIN ? 'torneo' : 'libre'; }
   // Nombre: sin caracteres de control, espacios seguidos reducidos y recortado; de 1 a 20 caracteres
   function limpio(t) { return String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-\u009f]/g, '').replace(/\s+/g, ' ').trim(); }
   function largo(t) { return Array.from(t).length; }
@@ -69,10 +69,11 @@
     });
   }
   function asegurado() { return quien && reclamado === quien ? Promise.resolve(quien) : quien ? reclamar(quien) : Promise.resolve(null); }
-  // Filtro del periodo: en prueba, lo anterior al torneo; en el torneo y después, solo lo del torneo
+  // Filtro del periodo: en prueba, lo anterior al torneo; en el torneo, lo del torneo; después, lo posterior
   function filtro() {
     var a = new Date(INI).toISOString(), b = new Date(FIN).toISOString();
-    return periodo() === 'prueba' ? '&creado=lt.' + a : '&and=(creado.gte.' + a + ',creado.lt.' + b + ')';
+    var p = periodo();
+    return p === 'prueba' ? '&creado=lt.' + a : p === 'torneo' ? '&and=(creado.gte.' + a + ',creado.lt.' + b + ')' : '&creado=gte.' + b;
   }
   // Mejor marca de cada nombre; empate: quien la consiguió antes (la misma regla que lider_actual() en el servidor)
   function leer() {
@@ -83,7 +84,7 @@
     });
   }
   function leerMensaje() {
-    var desde = periodo() === 'prueba' ? '' : '&creado=gte.' + new Date(INI).toISOString();
+    var desde = periodo() === 'prueba' ? '' : '&creado=gte.' + new Date(periodo() === 'torneo' ? INI : FIN).toISOString();
     return pedir('mensajes_lider?select=nombre,texto&order=creado.desc&limit=1' + desde, { headers: cabeceras({}) })
       .then(function (f) { return f && f[0] ? f[0] : null; }, function () { return null; });
   }
@@ -94,7 +95,7 @@
     try { if (v != null) localStorage.setItem(clave(k), String(v)); return parseInt(localStorage.getItem(clave(k)) || '0', 10) || 0; } catch (e) { return v || 0; }
   }
   function mover(a, b) {
-    ['prueba', 'torneo', 'fin'].forEach(function (per) {
+    ['prueba', 'torneo', 'libre'].forEach(function (per) {
       [ENVIADO, PEND].forEach(function (k) {
         try {
           var va = parseInt(localStorage.getItem(k + '.' + per + '.' + a) || '0', 10) || 0, vb = parseInt(localStorage.getItem(k + '.' + per + '.' + b) || '0', 10) || 0;
@@ -105,7 +106,7 @@
     });
   }
   function apuntar(p) {
-    if (!quien || periodo() === 'fin') return Promise.resolve(0);
+    if (!quien) return Promise.resolve(0);
     p = Math.max(p || 0, guardada(PEND));
     if (!(p > 0) || p <= guardada(ENVIADO)) return Promise.resolve(0);
     guardada(PEND, p);
@@ -121,7 +122,7 @@
 
   function fase() {
     var p = periodo();
-    $('rk-fase').textContent = p === 'prueba' ? 'Prueba · el torneo empieza el domingo a las 00:00' : p === 'torneo' ? 'Torneo · hasta el lunes a las 22:00' : 'Torneo terminado';
+    $('rk-fase').textContent = p === 'prueba' ? 'Prueba · el torneo empieza el domingo a las 00:00' : p === 'torneo' ? 'Torneo · hasta el lunes a las 22:00' : 'Ranking libre · el torneo ya ha terminado';
     $('rk-fase').className = 'f-' + p;
   }
   function pintar(lista, aviso) {
@@ -140,7 +141,7 @@
     });
     if (!lista.length) { var v = document.createElement('li'); v.className = 'vacio'; v.textContent = 'Aún no hay marcas en este periodo.'; ol.appendChild(v); }
     $('rk-msg').textContent = aviso || '';
-    $('rk-msgform').hidden = !(quien && lider === quien && periodo() !== 'fin');
+    $('rk-msgform').hidden = !(quien && lider === quien);
   }
   function pintarMensaje(m) {
     var box = $('rk-lider');
