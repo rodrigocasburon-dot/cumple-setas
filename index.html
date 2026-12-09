@@ -103,6 +103,9 @@ header p{margin:0;color:var(--soft);font-size:clamp(17px,2.4vw,20px)}
 #stage.idle #bar{opacity:0;pointer-events:none}
 #bar button,#bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #ffffff55;border-radius:22px;background:#0b0920cc;color:#fff;font:600 16px Figtree,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 #bar button[aria-pressed=true]{background:#fff;color:#0b0920}
+#b-play{position:absolute;top:16px;right:16px;z-index:1;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#c8281c;color:#fff;font:600 16px Figtree,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 12px #0008}
+#b-play:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+body.jugando #stage{visibility:hidden}
 #bar :focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 [hidden]{display:none!important}
 /* Fondo que degenera hacia la fecha (degenera.js) */
@@ -189,6 +192,7 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
   <canvas id="gl" aria-hidden="true"></canvas>
   <canvas id="symglow" aria-hidden="true"></canvas>
   <canvas id="sym" aria-hidden="true"></canvas>
+  <button id="b-play" type="button">Jugar a saltar setas</button>
   <nav id="bar" aria-label="Controles de los visuales">
     <button id="b-fs" type="button">Pantalla completa</button>
     <button id="b-calm" type="button" aria-pressed="false">Calma</button>
@@ -196,19 +200,19 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     <a href="https://claude.ai/artifact/1NSFTJgzxYLHDd2GkwHfgo">Abrir Deriva</a>
   </nav>
 </div>
-<script defer src="deriva/util.js?v=20261206a"></script>
-<script defer src="deriva/shaders.js?v=20261206a"></script>
-<script defer src="deriva/renderer.js?v=20261206a"></script>
-<script defer src="deriva/director.js?v=20261206a"></script>
-<script defer src="deriva/audio.js?v=20261206a"></script>
-<script defer src="deriva/symbols-lib.js?v=20261206a"></script>
-<script defer src="deriva/symbols.js?v=20261206a"></script>
-<script defer src="visuales.js?v=20261206a"></script>
-<script defer src="degenera.js?v=20261206a"></script>
-<script defer src="cosas.js?v=20261206a"></script>
-<script defer src="cabana.js?v=20261206a"></script>
-<script defer src="ranking.js?v=20261206a"></script>
-<script defer src="juego.js?v=20261206a"></script>
+<script defer src="deriva/util.js?v=20261209a"></script>
+<script defer src="deriva/shaders.js?v=20261209a"></script>
+<script defer src="deriva/renderer.js?v=20261209a"></script>
+<script defer src="deriva/director.js?v=20261209a"></script>
+<script defer src="deriva/audio.js?v=20261209a"></script>
+<script defer src="deriva/symbols-lib.js?v=20261209a"></script>
+<script defer src="deriva/symbols.js?v=20261209a"></script>
+<script defer src="visuales.js?v=20261209a"></script>
+<script defer src="degenera.js?v=20261209a"></script>
+<script defer src="cosas.js?v=20261209a"></script>
+<script defer src="cabana.js?v=20261209a"></script>
+<script defer src="ranking.js?v=20261209a"></script>
+<script defer src="juego.js?v=20261209a"></script>
 <script>
 {
   /* ===== AJUSTES: para mover la fecha basta con cambiar FECHA (hora peninsular, +01:00 en invierno) ===== */
@@ -419,9 +423,10 @@ main>:not(#bg):not(#cielo){position:relative;z-index:1}
     put('s', left % 60, 'segundo', 'segundos');
     const final = left > 0 && left <= 10;
     $('timer').hidden = $('note').hidden = left === 0 || final;
-    $('days').hidden = $('play').hidden = left <= 10;
-    if (left <= 10 && window.closeGame) window.closeGame();
-    $('g-left').textContent = `Faltan ${Math.floor(left / 86400)} d ${[Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60].map(v => String(v).padStart(2, '0')).join(':')}`;
+    $('days').hidden = left <= 10;
+    $('play').hidden = final;   // acabada la cuenta atrás, el juego sigue disponible
+    if (final && window.closeGame) window.closeGame();
+    $('g-left').textContent = left ? `Faltan ${Math.floor(left / 86400)} d ${[Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60].map(v => String(v).padStart(2, '0')).join(':')}` : '';
     document.querySelector('header').hidden = final;
     $('last').hidden = !final;
     if (final && left !== lastNum) { lastNum = left; $('last').textContent = left; pulse(); }

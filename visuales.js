@@ -153,6 +153,7 @@
     toggle($('b-calm'), calm);
     $('b-calm').addEventListener('click', function () { calm = !calm; toggle(this, calm); });
     $('b-ref').addEventListener('click', function () { refuge = !refuge; toggle(this, refuge); });
+    $('b-play').addEventListener('click', function () { if (window.openGame) window.openGame(); });
     var root = document.documentElement, reqFS = root.requestFullscreen || root.webkitRequestFullscreen;
     if (!reqFS || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('b-fs').hidden = true;
     $('b-fs').addEventListener('click', function () {
@@ -170,6 +171,7 @@
 
     function frame(now) {
       requestAnimationFrame(frame);
+      if (document.body.classList.contains('jugando')) { last = now; return; }   // con el juego abierto, en pausa
       var raw = (now - last) / 1000;
       last = now;
       if (!(raw > 0)) raw = 1 / 60;
