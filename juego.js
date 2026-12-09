@@ -8,6 +8,10 @@
 (function () {
   'use strict';
   var G = 1650, JUMP = 590, FLAP = 400, FOOT = 5;
+  // Alcance de los pies al aterrizar, ajustado al dibujo: al caer, los pies van unos 11 px por delante del punto
+  // del gnomo y tienen anchura, así que por delante alcanzan más que por detrás. RIM: si entra de lado algo por
+  // debajo del borde del sombrero (que se dibuja más bajo que la superficie lógica), se sube encima.
+  var REACH_F = 16, REACH_B = 7, RIM = 14;
   var TOP = 470, GF = 1250, FLY = 430, GG = 2600, BODY = 34;   // techo y física de los tramos
   var TP = 1.6, TLO = 24, THI = TOP - 60;                       // teletransporte: periodo y recorrido del cursor
   var SPRINT = 3.5, LENTO = 5;                                  // duración de los bonificadores (s)
@@ -192,6 +196,7 @@
   };
   Logic.prototype.step = function (dt) {
     if (this.dead) return;
+    var px0 = this.px;
     this.px += this.speed(this.score) * dt;
     this.buf -= dt;
     this.t += dt;
@@ -227,10 +232,10 @@
       this.vy -= G * dt;
       this.y += this.vy * dt;
       if (this.vy <= 0) for (var i = 0; i < this.caps.length; i++) {
-        var c = this.caps[i];
-        if (Math.abs(this.px - c.x) > c.w / 2 + FOOT) continue;
-        var s = this.surf(c, this.px);
-        if (prev >= s - 6 && this.y <= s) {
+        var c = this.caps[i], dx = this.px - c.x;
+        if (dx < -(c.w / 2 + REACH_F) || dx > c.w / 2 + REACH_B) continue;
+        var s = this.surf(c, this.px), dentro = px0 - c.x >= -(c.w / 2 + REACH_F);
+        if (this.y <= s && (prev >= s - 6 || !dentro && this.y >= s - RIM)) {
           this.on = c; this.y = s; this.vy = 0; this.flaps = 1; c.sq = 1; this.salida = false;
           if (!c.hit) {
             c.hit = true; this.score++; this.events.push('land');
